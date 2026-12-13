@@ -46,11 +46,7 @@ final class JsonModel<T> extends JsonType<T> {
   final Map<String, Object?> Function(T value) _encode;
 
   /// The model that [decode] reads and [encode] writes.
-  const JsonModel({
-    required T Function(Map<String, Object?> json) decode,
-    required Map<String, Object?> Function(T value) encode,
-  }) : _decode = decode,
-       _encode = encode;
+  const JsonModel({required this._decode, required this._encode});
 
   @override
   T decode(Object? json) => _decode(jsonObjectOf(json));
