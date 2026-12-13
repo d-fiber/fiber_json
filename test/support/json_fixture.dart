@@ -63,7 +63,7 @@ final class JsonFixture {
   final AnalysisContext _context;
   var _files = 0;
 
-  JsonFixture._({required this.root, required AnalysisContext context}) : _context = context;
+  JsonFixture._({required this.root, required this._context});
 
   /// A new package, to [dispose] after the tests.
   factory JsonFixture.create() {
