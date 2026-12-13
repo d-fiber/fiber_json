@@ -3,7 +3,7 @@ description: A board of tasks read from and written to JSON, with errors that na
 publish_to: none
 
 environment:
-  sdk: ">=3.11.0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
   fiber_json:
