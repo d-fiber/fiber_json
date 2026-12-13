@@ -1,0 +1,675 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+/// The analyzer resolves each model, which takes long on a busy machine.
+@Timeout(Duration(minutes: 2))
+@TestOn('vm')
+library;
+
+import 'package:test/test.dart';
+
+import '../support/json_fixture.dart';
+
+/// The same class in another file or another package.
+const _other = '''
+enum Kind { a, b }
+
+final class Other {
+  const Other();
+
+  factory Other.fromJson(Map<String, Object?> json) => const Other();
+
+  Map<String, Object?> toJson() => <String, Object?>{};
+}
+''';
+
+void main() {
+  late JsonFixture fixture;
+
+  setUpAll(() => fixture = JsonFixture.create());
+  tearDownAll(() => fixture.dispose());
+
+  Future<JsonBuildOutcome> compiles(
+    String body, {
+    String imports = '',
+    String jsonImport = "import 'package:fiber_json/fiber_json.dart';",
+  }) async {
+    final outcome = await fixture.compile(
+      body,
+      imports: imports,
+      jsonImport: jsonImport,
+      files: <String, String>{'other.dart': _other, 'shared/shared.dart': _other},
+    );
+    expect(outcome.refusal, isNull);
+    expect(outcome.problems, isEmpty, reason: '${outcome.part}');
+    return outcome;
+  }
+
+  group('a nested class written by hand', () {
+    final variants = <String, String>{
+      'fromJson on Map<String, dynamic>': '''
+final class Inner {
+  const Inner();
+  factory Inner.fromJson(Map<String, dynamic> json) => const Inner();
+  Map<String, dynamic> toJson() => <String, dynamic>{};
+}''',
+      'a static fromJson': '''
+final class Inner {
+  const Inner();
+  static Inner fromJson(Map<String, Object?> json) => const Inner();
+  Map<String, Object?> toJson() => <String, Object?>{};
+}''',
+      'a generative .fromJson': '''
+final class Inner {
+  final Object? json;
+  Inner.fromJson(Map<String, Object?> this.json);
+  Map<String, Object?> toJson() => <String, Object?>{};
+}''',
+      'a fromJson with an optional parameter, a toJson with one too': '''
+final class Inner {
+  const Inner();
+  factory Inner.fromJson(Map<String, Object?> json, [bool strict = false]) => const Inner();
+  Map<String, Object?> toJson({bool short = false}) => <String, Object?>{};
+}''',
+      'a private class': '''
+final class _Inner {
+  const _Inner();
+  factory _Inner.fromJson(Map<String, Object?> json) => const _Inner();
+  Map<String, Object?> toJson() => <String, Object?>{};
+}
+typedef Inner = _Inner;''',
+      'an abstract class with a redirecting factory': '''
+abstract class Inner {
+  const Inner();
+  factory Inner.fromJson(Map<String, Object?> json) = _Impl;
+  Map<String, Object?> toJson();
+}
+final class _Impl extends Inner {
+  const _Impl([Map<String, Object?>? json]);
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{};
+}''',
+      'a sealed class': '''
+sealed class Inner {
+  const Inner();
+  factory Inner.fromJson(Map<String, Object?> json) => const Leaf();
+  Map<String, Object?> toJson();
+}
+final class Leaf extends Inner {
+  const Leaf();
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{};
+}''',
+      'an extension type': '''
+extension type const Inner(Map<String, Object?> json) {
+  factory Inner.fromJson(Map<String, Object?> json) => Inner(json);
+  Map<String, Object?> toJson() => json;
+}''',
+      'a mixin class': '''
+mixin class Inner {
+  static Inner fromJson(Map<String, Object?> json) => Inner();
+  Map<String, Object?> toJson() => <String, Object?>{};
+}''',
+      'a toJson inherited from a superclass': '''
+abstract class Base {
+  Map<String, Object?> toJson() => <String, Object?>{};
+}
+final class Inner extends Base {
+  Inner();
+  factory Inner.fromJson(Map<String, Object?> json) => Inner();
+}''',
+    };
+
+    for (final MapEntry(key: name, value: inner) in variants.entries) {
+      test('with $name, in every shape of field, compiles', () async {
+        // Act
+        final outcome = await compiles('''
+$inner
+
+@Json()
+final class Outer {
+  final Inner one;
+  final Inner? maybe;
+  final List<Inner> list;
+  final List<Inner?> maybeList;
+  final Map<String, Inner> byName;
+  final List<List<Inner>> grid;
+  final Map<String, List<Inner?>>? groups;
+
+  const Outer({
+    required this.one,
+    this.maybe,
+    this.list = const [],
+    this.maybeList = const [],
+    this.byName = const {},
+    this.grid = const [],
+    this.groups,
+  });
+}''');
+
+        // Assert
+        expect(outcome.part, contains('JsonModel<'));
+      });
+    }
+
+    test('from a library imported with a prefix, names it with the prefix', () async {
+      // Act
+      final outcome = await compiles('''
+@Json()
+final class Outer {
+  final o.Other other;
+  final Map<o.Kind, List<o.Other?>> byKind;
+
+  const Outer(this.other, this.byKind);
+}''', imports: "import 'package:app/other.dart' as o;");
+
+      // Assert
+      expect(outcome.part, contains('o.Other.fromJson'));
+      expect(outcome.part, contains('o.Kind.values'));
+    });
+
+    test('from another package, imported with and without a prefix', () async {
+      // Act
+      final outcome = await compiles(
+        '''
+@Json()
+final class Outer {
+  final Other other;
+  final s.Kind kind;
+
+  const Outer(this.other, this.kind);
+}''',
+        imports:
+            "import 'package:shared/shared.dart';\n"
+            "import 'package:shared/shared.dart' as s;",
+      );
+
+      // Assert
+      expect(outcome.part, contains('Other.fromJson'));
+    });
+
+    test('with only a toJson, in a model with fromJson: false', () async {
+      // Act
+      final outcome = await compiles('''
+final class Inner {
+  const Inner();
+  Map<String, Object?> toJson() => <String, Object?>{};
+}
+
+@Json(isDecoding: false)
+final class Outer {
+  final List<Inner> inners;
+
+  const Outer(this.inners);
+}''');
+
+      // Assert
+      expect(outcome.part, contains("UnsupportedError('Inner has no fromJson.')"));
+    });
+
+    test('with only a fromJson, in a model with toJson: false', () async {
+      // Act
+      final outcome = await compiles('''
+final class Inner {
+  const Inner();
+  factory Inner.fromJson(Map<String, Object?> json) => const Inner();
+}
+
+@Json(isEncoding: false)
+final class Outer {
+  final Inner inner;
+
+  const Outer(this.inner);
+}''');
+
+      // Assert
+      expect(outcome.part, contains("UnsupportedError('Inner has no toJson.')"));
+    });
+
+    test('without fromJson, in a field that fromJson does not read', () async {
+      // Act
+      final outcome = await compiles('''
+final class Inner {
+  const Inner();
+  Map<String, Object?> toJson() => <String, Object?>{};
+}
+
+@Json()
+final class Outer {
+  final int id;
+  final Inner inner = const Inner();
+
+  Outer(this.id);
+}''');
+
+      // Assert
+      expect(outcome.part, contains("'inner': "));
+    });
+  });
+
+  group('the fields of a model', () {
+    test('of its superclass, its mixins, declared again narrower', () async {
+      // Act
+      final outcome = await compiles('''
+class Base {
+  final num value;
+  const Base(this.value);
+}
+
+mixin Noted {
+  String? note;
+}
+
+@Json()
+final class Outer extends Base with Noted {
+  @override
+  final int value;
+
+  Outer(this.value) : super(value);
+}''');
+
+      // Assert
+      expect(outcome.part, contains(r'JsonType<int> _$outerValue'));
+      expect(outcome.part, contains("'note': "));
+    });
+
+    test('named like the generated code or like keywords', () async {
+      // Act
+      final outcome = await compiles(r'''
+@Json()
+final class Outer {
+  final int json;
+  final int value;
+  final int model;
+  final int a$b;
+  final int $;
+  final int required;
+  final int get;
+  final int late;
+
+  const Outer(
+    this.json,
+    this.value,
+    this.model,
+    this.a$b,
+    this.$, {
+    required this.required,
+    required this.get,
+    required this.late,
+  });
+}''');
+
+      // Assert
+      expect(outcome.part, contains(r"'a\$b'"));
+    });
+
+    test('with keys of quotes, dollars, control characters and emoji', () async {
+      // Act
+      final outcome = await compiles(r'''
+@Json()
+final class Outer {
+  @JsonName('it\'s')
+  final int a;
+  @JsonName('\$price')
+  final int b;
+  @JsonName('line\nbreak\t\u0007\\')
+  final int c;
+  @JsonName('😀 é')
+  final int d;
+
+  const Outer(this.a, this.b, this.c, this.d);
+}''');
+
+      // Assert
+      expect(outcome.part, contains(r"'line\nbreak\t\u{7}\\'"));
+    });
+
+    test('set after the constructor, with or without a value', () async {
+      // Act
+      final outcome = await compiles('''
+class Base {
+  final String id;
+  const Base({required this.id});
+}
+
+@Json()
+final class Outer extends Base {
+  int count = 3;
+  String? note = 'x';
+  late String code;
+  late final int twice = count * 2;
+
+  Outer({required super.id});
+}''');
+
+      // Assert
+      expect(outcome.part, contains("if (json['count'] != null)"));
+      expect(outcome.part, contains("if (json.containsKey('note'))"));
+      expect(outcome.part, contains('model.code = '));
+      expect(outcome.part, isNot(contains('model.twice')));
+    });
+
+    test('given by positional parameters, some optional, or an unnamed factory', () async {
+      // Act
+      final outcome = await compiles('''
+@Json()
+final class Outer {
+  final int a;
+  final int b;
+  final int? c;
+
+  const Outer._(this.a, this.b, this.c);
+
+  factory Outer(int a, [int b = 2, int? c]) => Outer._(a, b, c);
+}''');
+
+      // Assert
+      expect(outcome.part, contains('orElse: () => 2'));
+    });
+
+    test('of types written through a typedef', () async {
+      // Act
+      final outcome = await compiles('''
+typedef MaybeInt = int?;
+typedef Names = List<String>;
+
+@Json()
+final class Outer {
+  final MaybeInt a;
+  final Names names;
+
+  const Outer(this.a, this.names);
+}''');
+
+      // Assert
+      expect(outcome.part, contains('JsonNullable<int>'));
+    });
+
+    test('of a record, through a JsonType', () async {
+      // Act
+      final outcome = await compiles(r'''
+final class RangeJson extends JsonType<(int, {int to})> {
+  const RangeJson();
+
+  @override
+  (int, {int to}) decode(Object? json) => (0, to: 1);
+
+  @override
+  Object? encode((int, {int to}) value) => <Object?>[value.$1, value.to];
+}
+
+@Json()
+final class Outer {
+  @RangeJson()
+  final (int, {int to}) range;
+  @RangeJson()
+  final List<(int, {int to})?> ranges;
+
+  const Outer(this.range, this.ranges);
+}''');
+
+      // Assert
+      expect(outcome.part, contains('JsonType<(int, {int to})>'));
+    });
+  });
+
+  group('a library', () {
+    test('importing fiber_json with a prefix, with only JsonTypes of its own', () async {
+      // Act
+      final outcome = await compiles('''
+final class CentsJson extends j.JsonType<int> {
+  const CentsJson();
+
+  @override
+  int decode(Object? json) => 0;
+
+  @override
+  Object? encode(int value) => value;
+}
+
+@j.Json()
+final class Outer {
+  @CentsJson()
+  final int a;
+
+  const Outer(this.a);
+}''', jsonImport: "import 'package:fiber_json/fiber_json.dart' as j;");
+
+      // Assert
+      expect(outcome.part, contains('const j.JsonType<int>'));
+    });
+
+    test('with two models whose constants would share a name', () async {
+      // Act
+      final outcome = await compiles('''
+@Json()
+final class Task {
+  final int dueAt;
+
+  const Task(this.dueAt);
+}
+
+@Json()
+final class TaskDue {
+  final int at;
+
+  const TaskDue(this.at);
+}''');
+
+      // Assert
+      expect(outcome.part, contains(r'_$taskDueAt$2'));
+    });
+
+    test('with models that hold themselves and each other', () async {
+      // Act
+      final outcome = await compiles(r'''
+@Json()
+final class Tree {
+  final List<Tree> children;
+  final Leaf? leaf;
+
+  const Tree({this.children = const [], this.leaf});
+
+  factory Tree.fromJson(Map<String, Object?> json) => _$TreeFromJson(json);
+
+  Map<String, Object?> toJson() => _$TreeToJson(this);
+}
+
+@Json()
+final class Leaf {
+  final Tree? tree;
+
+  const Leaf({this.tree});
+
+  factory Leaf.fromJson(Map<String, Object?> json) => _$LeafFromJson(json);
+
+  Map<String, Object?> toJson() => _$LeafToJson(this);
+}''');
+
+      // Assert
+      expect(outcome.part, contains('JsonList<Tree>'));
+    });
+
+    test('writes the same part each time', () async {
+      // Arrange
+      const body = '''
+enum Kind { a, @JsonValue('B') b }
+
+@Json(rename: JsonRename.snake, isNullIncluded: false)
+final class Outer {
+  final Map<Kind, List<int?>> byKind;
+  final DateTime? at;
+
+  const Outer(this.byKind, {this.at});
+}''';
+
+      // Act
+      final first = await fixture.build(body);
+      final second = await fixture.build(body);
+
+      // Assert
+      expect(second.replaceAll(RegExp(r'model\d+'), 'model'), first.replaceAll(RegExp(r'model\d+'), 'model'));
+    });
+  });
+
+  test('a model without its fromJson and toJson written by hand still compiles', () async {
+    // Act
+    final outcome = await compiles('''
+@Json()
+final class Outer {
+  final int a;
+
+  const Outer(this.a);
+}''');
+
+    // Assert
+    expect(outcome.part, contains(r'Outer _$OuterFromJson'));
+  });
+
+  test('a private model in lib/src/orders/ compiles with its part', () async {
+    // Act
+    final outcome = await fixture.compile(r'''
+final class _Hidden {
+  const _Hidden();
+
+  factory _Hidden.fromJson(Map<String, Object?> json) => const _Hidden();
+
+  Map<String, Object?> toJson() => <String, Object?>{};
+}
+
+const _none = _Hidden();
+
+@Json()
+final class _Task {
+  final _Hidden hidden;
+  final Object? extra;
+
+  const _Task({this.hidden = _none, this.extra});
+
+  factory _Task.fromJson(Object? json) => _$_TaskFromJson(json);
+
+  Map<String, Object?> toJson() => _$_TaskToJson(this);
+}
+
+Object? write(Object? json) => _Task.fromJson(json).toJson();''', name: 'src/orders/task');
+
+    // Assert
+    expect(outcome.refusal, isNull);
+    expect(outcome.problems, isEmpty, reason: '${outcome.part}');
+    expect(outcome.part, contains("part of '../../../../src/orders/task.dart';"));
+  });
+
+  test('a model declared in a part of the library goes in its .g.dart', () async {
+    // Act
+    final outcome = await fixture.compile(
+      "part 'part_model.dart';",
+      files: <String, String>{
+        'part_model.dart': '''
+part of 'model_in_part.dart';
+
+@Json()
+final class InPart {
+  final int a;
+
+  const InPart(this.a);
+}
+''',
+      },
+      name: 'model_in_part',
+    );
+
+    // Assert
+    expect(outcome.refusal, isNull);
+    expect(outcome.problems, isEmpty);
+    expect(outcome.part, contains(r'InPart _$InPartFromJson'));
+  });
+
+  group('a union', () {
+    for (final prefix in <String>['json', 'tag', 'value']) {
+      test('compiles when fiber_json is imported as $prefix', () async {
+        // Act
+        final outcome = await compiles('''
+@$prefix.JsonUnion(key: 'kind', rename: $prefix.JsonRename.snake)
+sealed class Shape {
+  const Shape();
+
+  factory Shape.fromJson(Object? json) => _\$ShapeFromJson(json);
+
+  Map<String, Object?> toJson() => _\$ShapeToJson(this);
+}
+
+@$prefix.Json()
+final class BigCircle extends Shape {
+  final double radius;
+
+  const BigCircle(this.radius);
+}
+
+@$prefix.Json()
+final class Drawing {
+  final List<Shape> shapes;
+
+  const Drawing(this.shapes);
+}''', jsonImport: "import 'package:fiber_json/fiber_json.dart' as $prefix;");
+
+        // Assert
+        expect(outcome.part, contains("'big_circle' =>"));
+      });
+    }
+
+    test('compiles with a fallback that keeps its tag', () async {
+      // Act
+      final outcome = await compiles(r'''
+@JsonUnion(fallback: Other)
+sealed class Shape {
+  const Shape();
+
+  factory Shape.fromJson(Object? json) => _$ShapeFromJson(json);
+}
+
+@Json()
+final class Square extends Shape {
+  final int side;
+
+  const Square({required this.side});
+}
+
+@Json()
+final class Other extends Shape {
+  final int extra;
+  final String type;
+
+  const Other({required this.type, this.extra = 0});
+}''');
+
+      // Assert
+      expect(outcome.part, matches(RegExp(r"_\$OtherEntries\(Other value\) => <String, Object\?>\{\s+'type'")));
+    });
+  });
+}

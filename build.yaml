@@ -1,0 +1,7 @@
+builders:
+  json:
+    import: "package:fiber_json/builder.dart"
+    builder_factories: ["jsonBuilder"]
+    build_extensions: {"^lib/{{}}.dart": ["lib/gen/json/{{}}.g.dart"], "^test/{{}}.dart": ["test/gen/json/{{}}.g.dart"]}
+    auto_apply: dependents
+    build_to: source
