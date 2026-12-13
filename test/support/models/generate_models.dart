@@ -53,9 +53,11 @@ Future<Map<String, String>> generatedModels() async {
   final session = collection.contextFor(folder).currentSession;
   final parts = <String, String>{};
   final files =
-      Directory(
-          folder,
-        ).listSync(recursive: true).whereType<File>().where((file) => file.path.endsWith('.dart')).toList()
+      Directory(folder)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.dart'))
+          .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
   for (final file in files) {
     final result = await session.getResolvedLibrary(file.path);
