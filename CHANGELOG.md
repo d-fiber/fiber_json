@@ -1,3 +1,9 @@
+## 1.1.0
+
+* Adds `package:fiber_json/generator.dart`, to write the parts without `build_runner`: `generateJsonPart` takes a library resolved by `package:analyzer`, its path and the path of its part, and gives the formatted code of the part, or `null` when the library holds no model. `pageWidth` sets the width of the formatter, 120 by default, and `header` writes comments, such as a license, at the top of the part.
+* Adds `JsonGenerationException`, thrown by `generateJsonPart` when a model cannot be written, with the `modelName` and the `fieldName` at fault.
+* The builder calls `generateJsonPart`, and writes the same parts as before, byte for byte.
+
 ## 1.0.0
 
 * Adds `@Json()`: the builder writes `_$<Model>FromJson` and `_$<Model>ToJson` for the annotated class, which declares `factory X.fromJson(Object? json)` and `Map<String, Object?> toJson()` that call them. Since the generated code is a part of the model's library, `jsonEncode(model)` calls `toJson` by itself, private models work, and two models of the same name in two files don't clash.

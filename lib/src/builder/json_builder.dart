@@ -29,6 +29,7 @@
 
 import 'package:build/build.dart';
 import 'package:fiber_json/src/builder/json_library_writer.dart';
+import 'package:fiber_json/src/builder/json_part_generator.dart';
 
 /// Writes the part of each file of `lib/` and `test/` that holds a `@Json`
 /// model under `gen/json/`, in the same tree: `lib/src/task.dart` gets
