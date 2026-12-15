@@ -36,4 +36,35 @@ final class Task {
 
 Then `dart run build_runner build` writes `lib/gen/json/src/task.g.dart`. See [`example/bin/main.dart`](https://github.com/d-fiber/fiber_json/blob/main/example/bin/main.dart) for a board of nested tasks, read, written back, then read from broken bodies.
 
+## Generating without build_runner
+
+A tool that resolves libraries with `package:analyzer` can write the parts itself: `generateJsonPart` of `package:fiber_json/generator.dart` takes a resolved library, its path and the path of its part, and gives the formatted code of the part, or `null` when the library holds no model. The builder calls the same function, so both write the same code.
+
+```dart
+import 'dart:io';
+
+import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:fiber_json/generator.dart';
+
+Future<void> main() async {
+  final root = Directory.current.path;
+  final session = AnalysisContextCollection(includedPaths: [root]).contextFor(root).currentSession;
+  final result = await session.getResolvedLibrary('$root/lib/task.dart');
+  if (result is! ResolvedLibraryResult) return;
+  try {
+    final part = generateJsonPart(
+      library: result.element,
+      path: 'lib/task.dart',
+      partPath: 'lib/task.g.dart', // lib/task.dart declares part 'task.g.dart';
+      pageWidth: 80,
+      header: '// Copyright (C) 2026 Example',
+    );
+    if (part != null) File('$root/lib/task.g.dart').writeAsStringSync(part);
+  } on JsonGenerationException catch (error) {
+    stderr.writeln(error); // JsonGenerationException: Task.dueAt: The field dueAt cannot be written as JSON. ...
+  }
+}
+```
+
 The changes are in [CHANGELOG.md](https://github.com/d-fiber/fiber_json/blob/main/CHANGELOG.md).

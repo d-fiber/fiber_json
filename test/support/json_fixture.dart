@@ -33,8 +33,10 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/analysis_context.dart';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:fiber_json/src/builder/json_library_writer.dart';
+import 'package:fiber_json/src/builder/json_part_generator.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -154,6 +156,16 @@ final class JsonFixture {
           if (diagnostic.severity != Severity.info) '${p.basename(file)}: ${diagnostic.message}',
     ];
     return JsonBuildOutcome(part: part, refusal: null, problems: problems);
+  }
+
+  /// The library [path], relative to the root of the package, which holds
+  /// [source], resolved by the analyzer.
+  Future<LibraryElement> resolve({required String path, required String source}) async {
+    final file = p.joinAll(<String>[root, ...p.posix.split(path)]);
+    _write(path: file, source: source);
+    await _context.applyPendingFileChanges();
+    final result = await _context.currentSession.getResolvedLibrary(file);
+    return (result as ResolvedLibraryResult).element;
   }
 
   void _write({required String path, required String source}) {
