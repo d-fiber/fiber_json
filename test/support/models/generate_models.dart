@@ -31,11 +31,13 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:fiber_json/src/builder/json_library_writer.dart';
+import 'package:fiber_json/generator.dart';
+import 'package:fiber_json/src/builder/json_part_generator.dart' show jsonPartPath;
 import 'package:path/path.dart' as p;
 
-/// Writes the parts of the models of the tests under `test/gen/json/`, as
-/// the builder does: `dart run test/support/models/generate_models.dart`.
+/// Writes the parts of the models of the tests under `test/gen/json/`
+/// with `generateJsonPart`, as the builder does:
+/// `dart run test/support/models/generate_models.dart`.
 Future<void> main() async {
   for (final entry in (await generatedModels()).entries) {
     File(entry.key)
@@ -63,11 +65,9 @@ Future<Map<String, String>> generatedModels() async {
     final result = await session.getResolvedLibrary(file.path);
     if (result is! ResolvedLibraryResult) continue;
     final path = p.posix.joinAll(p.split(p.relative(file.path, from: root)));
-    final part = jsonPartOf(library: result.element, path: path);
-    final partPath = jsonPartPath(path);
-    if (part != null && partPath != null) {
-      parts[p.joinAll(<String>[root, ...p.posix.split(partPath)])] = part;
-    }
+    final partPath = jsonPartPath(path)!;
+    final part = generateJsonPart(library: result.element, path: path, partPath: partPath);
+    if (part != null) parts[p.joinAll(<String>[root, ...p.posix.split(partPath)])] = part;
   }
   return parts;
 }
