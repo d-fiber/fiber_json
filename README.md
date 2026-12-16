@@ -1,11 +1,37 @@
-# fiber_json
+<h1 align="center">fiber_json</h1>
 
-[![pub package](https://img.shields.io/pub/v/fiber_json.svg)](https://pub.dev/packages/fiber_json)
-[![CI](https://github.com/d-fiber/fiber_json/actions/workflows/ci.yml/badge.svg)](https://github.com/d-fiber/fiber_json/actions/workflows/ci.yml)
+<p align="center">
+  <strong>Models that read and write themselves as JSON, with errors that name the key at fault.</strong>
+</p>
 
-Models that read and write themselves as JSON, with errors that name the key at fault.
+<p align="center">
+  <a href="https://pub.dev/packages/fiber_json"><img src="https://img.shields.io/pub/v/fiber_json.svg" alt="pub version"></a>
+  <a href="https://github.com/d-fiber/fiber_json/actions/workflows/ci.yml"><img src="https://github.com/d-fiber/fiber_json/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://pub.dev/packages/fiber_json/score"><img src="https://img.shields.io/pub/points/fiber_json" alt="pub points"></a>
+  <a href="https://github.com/d-fiber/fiber_json/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-proprietary-lightgrey.svg" alt="License"></a>
+</p>
 
-You annotate a class with `@Json()`, and a builder writes its `fromJson` and `toJson`. When a server sends something that doesn't fit, you get a `JsonException` that says exactly where: `tasks[2].due_at: expected a date written as text, found 42 (int)`. The generated code is pure Dart and works on every platform. Generic models such as `Page<T>` aren't written yet.
+<p align="center">
+  <a href="https://pub.dev/documentation/fiber_json/latest/">API reference</a> |
+  <a href="https://github.com/d-fiber/fiber_json/blob/main/example/bin/main.dart">Example</a> |
+  <a href="https://github.com/d-fiber/fiber_json/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
+You annotate a class with `@Json()`, and a builder writes its `fromJson` and `toJson`. When a server sends something that doesn't fit, you get a `JsonException` that says exactly where:
+
+```text
+tasks[2].due_at: expected a date written as text, found 42 (int)
+```
+
+The generated code is pure Dart and works on every platform. Generic models such as `Page<T>` aren't written yet.
+
+## Features
+
+- **Errors with a path.** Every `JsonException` carries a `JsonErrorCode` and the path of the key at fault, nested lists and maps included.
+- **Keys your way.** `JsonRename` for the whole model, `@JsonName` and `@JsonIgnore` per field, `@JsonValue` for the values of an enum.
+- **Unions and fallbacks.** `@JsonUnion` and `@JsonTag` write the subclasses of a sealed class with a tag, and `@JsonFallback` reads an unknown value as a known one.
+- **Any type.** A class with its own `fromJson` and `toJson`, from any package, and `JsonType` converters for the types the builder doesn't know.
+- **Checked at build time.** Two fields at the same key, an unsupported type or a broken union stop the build with what to write instead.
 
 ## Installation
 
@@ -14,9 +40,10 @@ dart pub add fiber_json
 dart pub add dev:build_runner
 ```
 
-## Usage
+## Quick start
 
 ```dart
+// lib/src/task.dart
 import 'package:fiber_json/fiber_json.dart';
 
 part '../gen/json/src/task.g.dart';
@@ -34,7 +61,11 @@ final class Task {
 }
 ```
 
-Then `dart run build_runner build` writes `lib/gen/json/src/task.g.dart`. See [`example/bin/main.dart`](https://github.com/d-fiber/fiber_json/blob/main/example/bin/main.dart) for a board of nested tasks, read, written back, then read from broken bodies.
+```sh
+dart run build_runner build
+```
+
+The build writes `lib/gen/json/src/task.g.dart`. `Task.fromJson(jsonDecode(body))` then needs no cast, and `jsonEncode(task)` calls `toJson` by itself.
 
 ## Generating without build_runner
 
@@ -67,4 +98,12 @@ Future<void> main() async {
 }
 ```
 
-The changes are in [CHANGELOG.md](https://github.com/d-fiber/fiber_json/blob/main/CHANGELOG.md).
+## Documentation
+
+- [API reference](https://pub.dev/documentation/fiber_json/latest/) for every annotation, converter and error code.
+- [Example](https://github.com/d-fiber/fiber_json/blob/main/example/bin/main.dart) for a board of nested tasks, read, written back, then read from broken bodies.
+- [Changelog](https://github.com/d-fiber/fiber_json/blob/main/CHANGELOG.md) for the changes of each version.
+
+## License
+
+Copyright (C) 2026 Fiber. All rights reserved. The terms are in [LICENSE](https://github.com/d-fiber/fiber_json/blob/main/LICENSE).
