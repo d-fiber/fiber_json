@@ -1,3 +1,7 @@
+## 1.1.1
+
+* Requires `analyzer` 14.8.0, `dart_style` 3.1.14 and `meta` 1.19.0 or later, their latest versions.
+
 ## 1.1.0
 
 * Adds `package:fiber_json/generator.dart`, to write the parts without `build_runner`: `generateJsonPart` takes a library resolved by `package:analyzer`, its path and the path of its part, and gives the formatted code of the part, or `null` when the library holds no model. `pageWidth` sets the width of the formatter, 120 by default, and `header` writes comments, such as a license, at the top of the part.
