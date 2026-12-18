@@ -65,7 +65,7 @@ void main() {
   final board = Board.fromJson(jsonDecode(_body));
   stdout.writeln('board: ${board.name}');
   for (final task in board.tasks) {
-    final tags = task.tags.map((Tag tag) => tag.name).join(', ');
+    final tags = task.tags.map((tag) => tag.name).join(', ');
     stdout.writeln(
       '- ${task.title}: ${task.status.name}, due ${task.dueAt}, '
       'tags [$tags]',
