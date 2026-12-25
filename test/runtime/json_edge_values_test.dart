@@ -252,14 +252,14 @@ void main() {
   group('int keys', () {
     const pages = JsonMap<int, String>(key: JsonIntKey(), value: JsonString());
 
-    test('read digits with a minus, leading zeros included', () {
+    test('read digits with a minus', () {
       // Assert
-      expect(pages.decode(<String, Object?>{'01': 'a', '-0': 'b', '-7': 'c'}), <int, String>{1: 'a', 0: 'b', -7: 'c'});
+      expect(pages.decode(<String, Object?>{'1': 'a', '0': 'b', '-7': 'c'}), <int, String>{1: 'a', 0: 'b', -7: 'c'});
     });
 
-    test('refuse spaces, a plus, 0x, a text and an int too large', () {
+    test('refuse spaces, a plus, 0x, a text, an int too large, leading zeros and minus zero', () {
       // Assert
-      for (final key in <String>[' 1', '+1', '0x1F', 'one', '', '99999999999999999999']) {
+      for (final key in <String>[' 1', '+1', '0x1F', 'one', '', '99999999999999999999', '01', '-0']) {
         expect(
           () => pages.decode(<String, Object?>{key: 'a'}),
           throwsA(isA<JsonException>().having((error) => error.code, 'code', JsonErrorCode.unknownValue)),
