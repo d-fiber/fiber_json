@@ -45,6 +45,22 @@ void main() {
   tearDownAll(() => fixture.dispose());
 
   final refusals = <String, String>{
+    '''
+enum Status {
+  @JsonValue('a')
+  @JsonValue('b')
+  active,
+  closed,
+}
+
+@Json()
+final class Ticket {
+  final Status status;
+
+  const Ticket({required this.status});
+}
+''':
+        'Status.active has two @JsonValue',
     'a missing part': 'add part',
     '''
 final class Money {

@@ -32,6 +32,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
+
 import 'package:test/test.dart';
 
 import '../support/json_fixture.dart';
@@ -747,6 +749,43 @@ final class Retry {
 
       // Assert
       expect(outcome.part, contains('orElse: () => Retry.fallback'));
+    });
+  });
+
+  group('a key with a rune that a text cannot show', () {
+    test('a key with a right-to-left override writes a part without warnings', () async {
+      // Arrange
+      const body = r'''
+@Json()
+final class Account {
+  @JsonName('role\u202E')
+  final String role;
+
+  const Account({required this.role});
+}
+''';
+
+      // Assert
+      await compiles(body);
+    });
+
+    test('a key with a lone surrogate survives the UTF-8 file of the part', () async {
+      // Arrange
+      const body = r'''
+@Json()
+final class Account {
+  @JsonName('id\uD800')
+  final String id;
+
+  const Account({required this.id});
+}
+''';
+
+      // Act
+      final part = await fixture.build(body);
+
+      // Assert
+      expect(utf8.decode(utf8.encode(part)), part);
     });
   });
 }

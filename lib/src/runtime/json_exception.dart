@@ -100,7 +100,7 @@ final class JsonException implements Exception {
     final text = '$cause';
     return JsonException(
       code: JsonErrorCode.invalidValue,
-      message: text.length > 200 ? '${text.substring(0, 200)}...' : text,
+      message: _cut(text: text, length: 200),
       cause: cause,
     );
   }
@@ -124,7 +124,7 @@ final class JsonException implements Exception {
   /// A key that [where] could not tell from a path, such as `a.b` or `[0]`,
   /// is written in brackets and quotes: `["a.b"]`.
   JsonException atKey(String key) =>
-      inside(key.isEmpty || key.contains(RegExp(r'[.\[\]"\s]')) ? '[${jsonEncode(key)}]' : key);
+      inside(key.isEmpty || key.contains(RegExp(r'[.\[\]"\s\x00-\x1f\x7f-\x9f]')) ? '[${_escaped(key)}]' : key);
 
   /// The same fault, seen from the list that holds the value at [index].
   JsonException atIndex(int index) => inside('[$index]');
@@ -146,7 +146,7 @@ final class JsonException implements Exception {
   /// the type of a list or an object.
   static String describe(Object? value) => switch (value) {
     null => 'null',
-    String() => '"${value.length > 40 ? '${value.substring(0, 40)}...' : value}" (String)',
+    String() => '${_quoted(_cut(text: value, length: 40))} (String)',
     num() || bool() => '$value (${value.runtimeType})',
     List() => 'a list',
     Map<String, Object?>() => 'an object',
@@ -163,6 +163,34 @@ final class JsonException implements Exception {
               '${_written(path.skip(path.length - _shownSegments))}';
     return 'JsonException(${code.name}) at $at: $message.';
   }
+
+  /// The first [length] code units of [text], one less when the cut would
+  /// split a surrogate pair, and `...` after them when [text] is longer.
+  static String _cut({required String text, required int length}) {
+    if (text.length <= length) return text;
+    final end = _isHighSurrogate(text.codeUnitAt(length - 1)) ? length - 1 : length;
+    return '${text.substring(0, end)}...';
+  }
+
+  static bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
+
+  /// The control characters: C0, `DEL` and C1.
+  static final RegExp _controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
+
+  /// [text] in double quotes, as it is written in a log: unchanged when it
+  /// has no control character, or else written as JSON writes a text, with
+  /// `DEL` and the C1 characters escaped as well, so that a value cannot
+  /// write a line break or an escape of the terminal in a log.
+  static String _quoted(String text) => text.contains(_controls) ? _escaped(text) : '"$text"';
+
+  /// [text] written as JSON writes a text, with `DEL` and the C1
+  /// characters escaped as well.
+  static String _escaped(String text) => jsonEncode(text).replaceAllMapped(
+    RegExp(r'[\x7f-\x9f]'),
+    (match) =>
+        r'\u'
+        '${match[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+  );
 
   /// The segments of a long [path] that [toString] shows at each end, so
   /// that the path of a JSON nested 500 levels deep stays readable.

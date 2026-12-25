@@ -435,12 +435,27 @@ final class JsonAny extends JsonType<Object?> {
           unsupported = inner;
         }
         final cause = unsupported.cause;
-        if (cause != null && cause is! NoSuchMethodError) Error.throwWithStackTrace(cause, stack);
+        if (cause != null && (cause is! NoSuchMethodError || _hasToJson(unsupported.unsupportedObject))) {
+          Error.throwWithStackTrace(cause, stack);
+        }
         throw JsonException.unsupported(expected: 'a value of JSON', found: unsupported.unsupportedObject);
       }
       return encode(jsonDecode(text));
     } finally {
       jsonDepth = depth;
+    }
+  }
+
+  /// Whether [value] has a `toJson`, read without calling it: a
+  /// `NoSuchMethodError` thrown from inside a `toJson` is a fault of that
+  /// `toJson`, not the lack of one.
+  static bool _hasToJson(Object? value) {
+    try {
+      final Object? member = (value as dynamic).toJson;
+      return member != null;
+    } on Object catch (error) {
+      if (error is NoSuchMethodError) return false;
+      rethrow;
     }
   }
 }
