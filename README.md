@@ -104,6 +104,14 @@ Future<void> main() async {
 - [Example](https://github.com/d-fiber/fiber_json/blob/main/example/bin/main.dart) for a board of nested tasks, read, written back, then read from broken bodies.
 - [Changelog](https://github.com/d-fiber/fiber_json/blob/main/CHANGELOG.md) for the changes of each version.
 
+## Testing
+
+`dart test` runs the suite on the VM, and `dart test --platform chrome` on the web. A long seeded fuzz, tagged `fuzz`, is skipped by default: 20 000 values of JSON read and written back, 5 000 dates, and a `BigInt` of a million digits refused in time. Run it with:
+
+```sh
+dart test --run-skipped --tags fuzz
+```
+
 ## License
 
 Copyright (C) 2026 Fiber. All rights reserved. The terms are in [LICENSE](https://github.com/d-fiber/fiber_json/blob/main/LICENSE).

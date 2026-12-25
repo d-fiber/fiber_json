@@ -1,3 +1,19 @@
+## 2.0.0
+
+### Breaking changes
+
+* `JsonBigInt` refuses a text of more than `JsonBigInt.maxDigits` characters, 10 000, with `unknownValue`. Write longer numbers with a converter of your own.
+* `JsonDouble` and `JsonNum` refuse NaN and the infinities when read, with `unsupportedValue`, as they did when written. `jsonDecode` never gives them; a map built in code must hold finite numbers.
+* An `Object?` or `dynamic` field reads an unmodifiable copy, checked through its lists and maps: a value nested deeper than `Json.maxDepth` throws `tooDeep`, a value that is not of JSON, such as a `DateTime`, throws `wrongType` with its path, and code that changed the list or map of the model must copy it first.
+* `JsonAny` writes an object of an `Object?` field by its `toJson()` through `jsonEncode`, and refuses infinity on the web, where it was written as `Infinity`.
+* `JsonIntKey` refuses a key that an `int` cannot hold exactly, such as one past 2^53 on the web, where it was read as another key. Use `String` keys for such ids.
+* `JsonDateTime` refuses an offset past 23 hours or 59 minutes, such as `+24:00` or `+05:60`, where the date was shifted.
+
+### Fixes
+
+* A text of a million digits no longer holds the isolate for seconds.
+* A default value of the constructor that names a static member of the model, such as `this.count = fallback`, is written as `Retry.fallback` in the part, which now compiles; the map of `fromJson` is named `$json` when a default names a constant called `json`, and the model `$model` for `model`. Existing parts do not change.
+
 ## 1.1.1
 
 * Requires `analyzer` 14.8.0, `dart_style` 3.1.14 and `meta` 1.19.0 or later, their latest versions.

@@ -201,7 +201,8 @@ final class JsonMap<K, V> extends JsonType<Map<K, V>> {
 
 /// An `int` key of a [JsonMap], written as a text of digits, with a `-`
 /// before when it is negative: `"42"`, `"-1"`. Spaces, a `+` or a `0x` are
-/// refused.
+/// refused, and so is a number that an `int` cannot hold exactly, such as
+/// one past 2^53 on the web, rather than read as another key.
 final class JsonIntKey extends JsonType<int> {
   /// The type of a whole number used as a key.
   const JsonIntKey();
@@ -209,7 +210,7 @@ final class JsonIntKey extends JsonType<int> {
   @override
   int decode(Object? json) => switch (json) {
     String() => switch (_digits.hasMatch(json) ? int.tryParse(json) : null) {
-      final int key when isWithin64Bits(key) => key,
+      final int key when isWithin64Bits(key) && _isExact(key: key, text: json) => key,
       _ => throw JsonException(
         code: JsonErrorCode.unknownValue,
         message: 'expected a key of digits, found ${JsonException.describe(json)}',
@@ -223,3 +224,15 @@ final class JsonIntKey extends JsonType<int> {
 }
 
 final _digits = RegExp(r'^-?[0-9]+$');
+
+/// Whether [key] holds the number that [text] writes: on the web, a number
+/// past 2^53 parses to the nearest one a double holds.
+bool _isExact({required int key, required String text}) {
+  final isNegative = text.startsWith('-');
+  var start = isNegative ? 1 : 0;
+  while (start < text.length - 1 && text.codeUnitAt(start) == 0x30) {
+    start++;
+  }
+  final digits = text.substring(start);
+  return '$key' == (isNegative && digits != '0' ? '-$digits' : digits);
+}

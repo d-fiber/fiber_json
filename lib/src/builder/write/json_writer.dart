@@ -120,35 +120,52 @@ String _typesOf({required JsonModelSpec model, required _TypeNames names}) {
   return code.toString();
 }
 
-String _read({required JsonFieldSpec field, required _TypeNames names}) {
+String _read({required JsonFieldSpec field, required _Locals locals}) {
   final orElse = field.defaultCode == null ? '' : ', orElse: () => ${field.defaultCode}';
-  return '${names.of(field)}.read(json: json, key: '
+  return '${locals.names.of(field)}.read(json: ${locals.json}, key: '
       '${dartString(field.key)}$orElse)';
 }
 
+/// The names that the `fromJson` of a model gives to its map and to the
+/// model it creates: `json` and `model`, or `$json` and `$model` when a
+/// default value of a field uses the name, which they would hide.
+final class _Locals {
+  final _TypeNames names;
+  final String json;
+  final String model;
+
+  _Locals({required JsonModelSpec spec, required this.names})
+    : json = _isUsed(spec: spec, name: 'json') ? r'$json' : 'json',
+      model = _isUsed(spec: spec, name: 'model') ? r'$model' : 'model';
+
+  static bool _isUsed({required JsonModelSpec spec, required String name}) =>
+      spec.fields.any((field) => RegExp('\\b$name\\b').hasMatch(field.defaultCode ?? ''));
+}
+
 String _fromJson({required JsonModelSpec model, required _TypeNames names}) {
+  final locals = _Locals(spec: model, names: names);
   final positional = <JsonFieldSpec>[
     for (final field in model.fields)
       if (field.argument == JsonArgument.positional) field,
   ]..sort((a, b) => a.position!.compareTo(b.position!));
   final arguments = <String>[
-    for (final field in positional) _read(field: field, names: names),
+    for (final field in positional) _read(field: field, locals: locals),
     for (final field in model.fields)
-      if (field.argument == JsonArgument.named) '${field.name}: ${_read(field: field, names: names)}',
+      if (field.argument == JsonArgument.named) '${field.name}: ${_read(field: field, locals: locals)}',
   ];
   final created = '${model.name}(${arguments.map((argument) => '$argument,').join()})';
   final assigned = <String>[
     for (final field in model.fields)
       if (field.argument == JsonArgument.assigned)
-        _assign(field: field, names: names)
+        _assign(field: field, locals: locals)
       else if (field.argument == JsonArgument.assignedIfPresent)
-        'if (${_present(field)}) { ${_assign(field: field, names: names)} }',
+        'if (${_present(field: field, locals: locals)}) { ${_assign(field: field, locals: locals)} }',
   ];
   final entry = _readObject(prefix: model.prefix, name: model.name);
-  final signature = '${model.name} _\$${model.name}FromObject(Map<String, Object?> json)';
+  final signature = '${model.name} _\$${model.name}FromObject(Map<String, Object?> ${locals.json})';
   if (assigned.isEmpty) return '$entry\n$signature => $created;\n';
-  return '$entry\n$signature {\nfinal model = $created;\n'
-      '${assigned.join('\n')}\nreturn model;\n}\n';
+  return '$entry\n$signature {\nfinal ${locals.model} = $created;\n'
+      '${assigned.join('\n')}\nreturn ${locals.model};\n}\n';
 }
 
 /// The `fromJson` of [name], which takes anything `jsonDecode` gives.
@@ -163,11 +180,12 @@ String _readObject({required String prefix, required String name}) {
 /// [prefix] of `fiber_json`: [name], unless it would hide the prefix.
 String _local({required String name, required String prefix}) => prefix == '$name.' ? '\$$name' : name;
 
-String _assign({required JsonFieldSpec field, required _TypeNames names}) =>
-    'model.${field.name} = ${_read(field: field, names: names)};';
+String _assign({required JsonFieldSpec field, required _Locals locals}) =>
+    '${locals.model}.${field.name} = ${_read(field: field, locals: locals)};';
 
-String _present(JsonFieldSpec field) =>
-    field.isNullable ? 'json.containsKey(${dartString(field.key)})' : 'json[${dartString(field.key)}] != null';
+String _present({required JsonFieldSpec field, required _Locals locals}) => field.isNullable
+    ? '${locals.json}.containsKey(${dartString(field.key)})'
+    : '${locals.json}[${dartString(field.key)}] != null';
 
 String _toJson({required JsonModelSpec model, required _TypeNames names}) {
   final tagKey = model.tagKey;
