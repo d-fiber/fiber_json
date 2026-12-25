@@ -42,8 +42,10 @@ import '../support/models/tree.dart';
 
 /// The model written by [toJson], sent through `jsonEncode` and `jsonDecode`
 /// as a server would, then read by [fromJson].
-T _again<T>(Map<String, Object?> Function() toJson, {required T Function(Map<String, Object?> json) fromJson}) =>
-    fromJson(jsonDecode(jsonEncode(toJson())) as Map<String, Object?>);
+T _again<T>({
+  required Map<String, Object?> Function() toJson,
+  required T Function(Map<String, Object?> json) fromJson,
+}) => fromJson(jsonDecode(jsonEncode(toJson())) as Map<String, Object?>);
 
 void main() {
   group('fromJson(toJson(x)) gives x back, field by field', () {
@@ -70,7 +72,7 @@ void main() {
       )..note = '';
 
       // Act
-      final again = _again(task.toJson, fromJson: Task.fromJson);
+      final again = _again(toJson: task.toJson, fromJson: Task.fromJson);
 
       // Assert
       expect(again.id, task.id);
@@ -100,7 +102,7 @@ void main() {
       const circle = Circle('c', 0.1, fillColor: 'red');
 
       // Act
-      final again = _again(circle.toJson, fromJson: Circle.fromJson);
+      final again = _again(toJson: circle.toJson, fromJson: Circle.fromJson);
 
       // Assert
       expect(again.id, circle.id);
@@ -127,7 +129,7 @@ void main() {
       );
 
       // Act
-      final again = _again(order.toJson, fromJson: Order.fromJson);
+      final again = _again(toJson: order.toJson, fromJson: Order.fromJson);
 
       // Assert
       expect(again.total, order.total);
@@ -156,7 +158,7 @@ void main() {
         ..stampedAt = DateTime.utc(10000);
 
       // Act
-      final again = _again(parcel.toJson, fromJson: Parcel.fromJson);
+      final again = _again(toJson: parcel.toJson, fromJson: Parcel.fromJson);
 
       // Assert
       expect(again.id, parcel.id);
@@ -184,9 +186,9 @@ void main() {
       );
 
       // Act
-      final pairAgain = _again(pair.toJson, fromJson: Pair.fromJson);
-      final sparseAgain = _again(sparse.toJson, fromJson: Sparse.fromJson);
-      final treeAgain = _again(tree.toJson, fromJson: Tree.fromJson);
+      final pairAgain = _again(toJson: pair.toJson, fromJson: Pair.fromJson);
+      final sparseAgain = _again(toJson: sparse.toJson, fromJson: Sparse.fromJson);
+      final treeAgain = _again(toJson: tree.toJson, fromJson: Tree.fromJson);
 
       // Assert
       expect(<int?>[pairAgain.left, pairAgain.right, pairAgain.extra], <int?>[1, 2, 3]);

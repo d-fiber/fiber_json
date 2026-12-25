@@ -83,12 +83,12 @@ void main() {
       const events = <Event>[Click(x: 3, y: 4), KeyPress(key: 'z', withShift: true), UnknownEvent(kind: 'scroll')];
 
       // Act
-      final read = <Event>[for (final event in events) Event.fromJson(jsonDecode(jsonEncode(event.toJson())))];
+      final read = events.map((event) => Event.fromJson(jsonDecode(jsonEncode(event.toJson())))).toList();
 
       // Assert
       expect(
-        <Object?>[for (final event in read) event.toJson()],
-        <Object?>[for (final event in events) event.toJson()],
+        read.map<Object?>((event) => event.toJson()).toList(),
+        events.map<Object?>((event) => event.toJson()).toList(),
       );
       expect(read.map((event) => event.runtimeType), <Type>[Click, KeyPress, UnknownEvent]);
     });

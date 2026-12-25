@@ -297,7 +297,7 @@ void main() {
       expect(
         JsonModel<int>(
           decode: (json) => json.length,
-          encode: (value) => <String, Object?>{},
+          encode: (_) => <String, Object?>{},
         ).decode(<Object?, Object?>{'a': 1}),
         1,
       );
@@ -319,7 +319,7 @@ void main() {
 
     test('a model refuses a list, a text or null in place of its object', () {
       // Arrange
-      final model = JsonModel<int>(decode: (json) => json.length, encode: (value) => <String, Object?>{});
+      final model = JsonModel<int>(decode: (json) => json.length, encode: (_) => <String, Object?>{});
 
       // Assert
       for (final value in <Object?>[<Object?>[], 'text', null]) {
@@ -439,10 +439,7 @@ void main() {
         _fault(code: JsonErrorCode.unsupportedValue, where: '["a.b"]'),
       );
       expect(
-        () => JsonModel<int>(
-          decode: (json) => 0,
-          encode: (value) => throw StateError('broken'),
-        ).write(value: 1, key: 'item'),
+        () => JsonModel<int>(decode: (_) => 0, encode: (_) => throw StateError('broken')).write(value: 1, key: 'item'),
         throwsA(
           isA<JsonException>()
               .having((error) => error.code, 'code', JsonErrorCode.invalidValue)
@@ -456,8 +453,8 @@ void main() {
       // Assert
       expect(
         () => JsonModel<int>(
-          decode: (json) => 0,
-          encode: (value) => throw const StackOverflowError(),
+          decode: (_) => 0,
+          encode: (_) => throw const StackOverflowError(),
         ).write(value: 1, key: 'item'),
         throwsA(isA<StackOverflowError>()),
       );

@@ -31,9 +31,7 @@ import 'package:fiber_json/fiber_json.dart';
 
 enum Status {
   todo,
-
   @JsonValue('in_progress')
   inProgress,
-
   done,
 }
