@@ -200,9 +200,11 @@ final class JsonMap<K, V> extends JsonType<Map<K, V>> {
 }
 
 /// An `int` key of a [JsonMap], written as a text of digits, with a `-`
-/// before when it is negative: `"42"`, `"-1"`. Spaces, a `+` or a `0x` are
-/// refused, and so is a number that an `int` cannot hold exactly, such as
-/// one past 2^53 on the web, rather than read as another key.
+/// before when it is negative: `"42"`, `"-1"`, as `encode` writes it.
+/// Spaces, a `+`, a `0x`, leading zeros and `-0` are refused, so that a key
+/// is written back as it was read, and so is a number that an `int` cannot
+/// hold exactly, such as one past 2^53 on the web, rather than read as
+/// another key.
 final class JsonIntKey extends JsonType<int> {
   /// The type of a whole number used as a key.
   const JsonIntKey();
@@ -223,7 +225,7 @@ final class JsonIntKey extends JsonType<int> {
   Object? encode(int value) => '$value';
 }
 
-final _digits = RegExp(r'^-?[0-9]+$');
+final _digits = RegExp(r'^(0|-?[1-9][0-9]*)$');
 
 /// Whether [key] holds the number that [text] writes: on the web, a number
 /// past 2^53 parses to the nearest one a double holds.
