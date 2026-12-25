@@ -1,12 +1,18 @@
-## 1.2.0
+## 2.0.0
 
-* Refuses a `BigInt` written as a text of more than `JsonBigInt.maxDigits` characters, 10 000, before it parses it: a text of a million digits held the isolate for seconds.
-* Writes a default value of the constructor that names a static member of the model, such as `this.count = fallback`, as `Retry.fallback` in the part, which now compiles, and renames the map of `fromJson` to `$json` when a default value names a constant called `json` (and the model to `$model` for `model`).
-* Refuses NaN and the infinities when a `double` or a `num` is read, as when it is written, and when an `Object?` is written on the web, where an infinity is an `int`.
-* Reads an `Object?` field as an unmodifiable copy, checked through its lists and maps as when it is written: a value nested deeper than `Json.maxDepth`, or one that is not of JSON, throws a `JsonException` with its path, and a change to the decoded map no longer reaches the model.
-* Refuses an `int` key that an `int` cannot hold exactly, such as one past 2^53 on the web, rather than read it as another key.
-* Refuses a date with an offset past 23 hours or 59 minutes, such as `+24:00` or `+05:60`, rather than shift it.
-* Writes an object of an `Object?` field by its `toJson()` through `jsonEncode`, without a dynamic call.
+### Breaking changes
+
+* `JsonBigInt` refuses a text of more than `JsonBigInt.maxDigits` characters, 10 000, with `unknownValue`. Write longer numbers with a converter of your own.
+* `JsonDouble` and `JsonNum` refuse NaN and the infinities when read, with `unsupportedValue`, as they did when written. `jsonDecode` never gives them; a map built in code must hold finite numbers.
+* An `Object?` or `dynamic` field reads an unmodifiable copy, checked through its lists and maps: a value nested deeper than `Json.maxDepth` throws `tooDeep`, a value that is not of JSON, such as a `DateTime`, throws `wrongType` with its path, and code that changed the list or map of the model must copy it first.
+* `JsonAny` writes an object of an `Object?` field by its `toJson()` through `jsonEncode`, and refuses infinity on the web, where it was written as `Infinity`.
+* `JsonIntKey` refuses a key that an `int` cannot hold exactly, such as one past 2^53 on the web, where it was read as another key. Use `String` keys for such ids.
+* `JsonDateTime` refuses an offset past 23 hours or 59 minutes, such as `+24:00` or `+05:60`, where the date was shifted.
+
+### Fixes
+
+* A text of a million digits no longer holds the isolate for seconds.
+* A default value of the constructor that names a static member of the model, such as `this.count = fallback`, is written as `Retry.fallback` in the part, which now compiles; the map of `fromJson` is named `$json` when a default names a constant called `json`, and the model `$model` for `model`. Existing parts do not change.
 
 ## 1.1.1
 
