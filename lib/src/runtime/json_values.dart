@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:convert';
+
 import 'package:fiber_json/src/runtime/json_exception.dart';
 import 'package:fiber_json/src/runtime/json_int_range.dart';
 import 'package:fiber_json/src/runtime/json_reading.dart';
@@ -75,8 +77,7 @@ final class JsonDouble extends JsonType<double> {
   const JsonDouble();
 
   @override
-  double decode(Object? json) =>
-      json is num ? json.toDouble() : throw JsonException.wrongType(expected: 'a number', found: json);
+  double decode(Object? json) => _finite(json).toDouble();
 
   @override
   Object? encode(double value) =>
@@ -90,12 +91,21 @@ final class JsonNum extends JsonType<num> {
   const JsonNum();
 
   @override
-  num decode(Object? json) => json is num ? json : throw JsonException.wrongType(expected: 'a number', found: json);
+  num decode(Object? json) => _finite(json);
 
   @override
   Object? encode(num value) =>
       value.isFinite ? value : throw JsonException.unsupported(expected: 'a finite number', found: value);
 }
+
+/// [json] when it is a finite number: NaN and the infinities are refused
+/// when read, as they are when written, since JSON has no way to write
+/// them.
+num _finite(Object? json) => switch (json) {
+  num() when json.isFinite => json,
+  num() => throw JsonException.unsupported(expected: 'a finite number', found: json),
+  _ => throw JsonException.wrongType(expected: 'a number', found: json),
+};
 
 /// A `bool`, written `true` or `false`.
 final class JsonBool extends JsonType<bool> {
@@ -115,7 +125,8 @@ final class JsonBool extends JsonType<bool> {
 /// A date with `Z` or an offset reads in UTC, one without reads in the
 /// local time, and a date alone, `2026-12-04`, reads at midnight. A day or
 /// a time that does not exist, such as `2026-02-30` or `25:00`, is refused
-/// rather than moved to the next month or day.
+/// rather than moved to the next month or day, and so is an offset past
+/// 23 hours or 59 minutes, such as `+24:00` or `+05:60`.
 final class JsonDateTime extends JsonType<DateTime> {
   /// The type of a date and a time.
   const JsonDateTime();
@@ -126,7 +137,7 @@ final class JsonDateTime extends JsonType<DateTime> {
       throw JsonException.wrongType(expected: 'a date written as text', found: json);
     }
     final date = DateTime.tryParse(json);
-    if (date == null || !_exists(json)) {
+    if (date == null || !_exists(json) || !_isOffsetValid(json)) {
       throw JsonException(
         code: JsonErrorCode.unknownValue,
         message:
@@ -136,6 +147,17 @@ final class JsonDateTime extends JsonType<DateTime> {
     }
     return date;
   }
+
+  /// Whether the offset that ends [text], if any, is at most 23 hours and
+  /// 59 minutes, which `DateTime.tryParse` does not check.
+  static bool _isOffsetValid(String text) {
+    final match = _offset.firstMatch(text);
+    if (match == null) return true;
+    final minutes = match.group(2);
+    return int.parse(match.group(1)!) <= 23 && (minutes == null || int.parse(minutes) <= 59);
+  }
+
+  static final _offset = RegExp(r'[T ]\d\d(?::?\d\d(?::?\d\d(?:[.,]\d+)?)?)? ?[+-](\d\d)(?::?(\d\d))?$');
 
   static bool _exists(String text) {
     if (text.length < 10 || _at(text, 4) != 0x2D || _at(text, 7) != 0x2D) {
@@ -235,13 +257,25 @@ final class JsonUri extends JsonType<Uri> {
 /// the digits past the 53rd bit. A whole number reads too, but a number
 /// with decimals such as `1e30` is refused: its digits are already lost.
 /// Spaces, a `+` or a `0x` are refused.
+///
+/// A text of more than [maxDigits] characters is refused before it is
+/// parsed: parsing takes a time that grows with the square of the length,
+/// so a payload of a million digits would hold the isolate for seconds.
 final class JsonBigInt extends JsonType<BigInt> {
+  /// The longest text read, sign included: 10 000 characters, a number far
+  /// beyond any id or amount, which parses in well under a millisecond.
+  static const int maxDigits = 10000;
+
   /// The type of a whole number of any size.
   const JsonBigInt();
 
   @override
   BigInt decode(Object? json) => switch (json) {
     int() when isWithin64Bits(json) => BigInt.from(json),
+    String() when json.length > maxDigits => throw JsonException(
+      code: JsonErrorCode.unknownValue,
+      message: 'expected a whole number of at most $maxDigits characters, found a text of ${json.length}',
+    ),
     String() =>
       (_bigDigits.hasMatch(json) ? BigInt.tryParse(json) : null) ??
           (throw JsonException(
@@ -259,15 +293,19 @@ final class JsonBigInt extends JsonType<BigInt> {
 
 final _bigDigits = RegExp(r'^-?[0-9]+$');
 
-/// An `Object?` or a `dynamic`, kept as `jsonDecode` gives it.
+/// An `Object?` or a `dynamic`, read as a value of JSON.
+///
+/// Reading takes `null`, a `bool`, a `String`, a finite number, a `List`
+/// and a `Map` with keys of text, at most `Json.maxDepth` levels deep, and
+/// keeps an unmodifiable copy, so that a change to the decoded map does not
+/// reach the model. Anything else throws a [JsonErrorCode.wrongType] or a
+/// [JsonErrorCode.unsupportedValue] with its path.
 ///
 /// Writing checks the value through its lists and maps, so that `toJson`
-/// gives only what `jsonEncode` takes: `null`, a `bool`, a `String`, a
-/// finite number, a `List` and a `Map` with keys of text. An object with a
-/// `toJson()`, which `jsonEncode` would call, is written by it. Anything
-/// else, such as a `DateTime` or a `Set`, throws a
-/// [JsonErrorCode.unsupportedValue] with its path:
-/// `extra.dates[0]: expected a value of JSON, found a DateTime`.
+/// gives only what `jsonEncode` takes. An object with a `toJson()` is
+/// written by `jsonEncode`, which calls it. Anything else, such as a
+/// `DateTime` or a `Set`, throws a [JsonErrorCode.unsupportedValue] with
+/// its path: `extra.dates[0]: expected a value of JSON, found a DateTime`.
 final class JsonAny extends JsonType<Object?> {
   /// The type of any value of JSON.
   const JsonAny();
@@ -276,12 +314,55 @@ final class JsonAny extends JsonType<Object?> {
   bool get isNullAccepted => true;
 
   @override
-  Object? decode(Object? json) => json;
+  Object? decode(Object? json) => switch (json) {
+    null || bool() || String() => json,
+    num() => _finite(json),
+    List<Object?>() => _decodeList(json),
+    Map<Object?, Object?>() => _decodeMap(jsonObjectOf(json)),
+    _ => throw JsonException.wrongType(expected: 'a value of JSON', found: json),
+  };
+
+  List<Object?> _decodeList(List<Object?> list) {
+    final depth = jsonDepth;
+    jsonDepth = enterJsonLevel(depth);
+    var index = 0;
+    try {
+      final copy = <Object?>[];
+      for (; index < list.length; index++) {
+        copy.add(decode(list[index]));
+      }
+      return List<Object?>.unmodifiable(copy);
+    } on Object catch (error, stack) {
+      Error.throwWithStackTrace(jsonFaultOf(error: error, stack: stack).atIndex(index), stack);
+    } finally {
+      jsonDepth = depth;
+    }
+  }
+
+  Map<String, Object?> _decodeMap(Map<String, Object?> map) {
+    final depth = jsonDepth;
+    jsonDepth = enterJsonLevel(depth);
+    String? name;
+    try {
+      final copy = <String, Object?>{};
+      for (final MapEntry(:key, :value) in map.entries) {
+        name = key;
+        copy[key] = decode(value);
+      }
+      return Map<String, Object?>.unmodifiable(copy);
+    } on Object catch (error, stack) {
+      final fault = jsonFaultOf(error: error, stack: stack);
+      Error.throwWithStackTrace(name == null ? fault : fault.atKey(name), stack);
+    } finally {
+      jsonDepth = depth;
+    }
+  }
 
   @override
   Object? encode(Object? value) => switch (value) {
-    null || bool() || String() || int() => value,
-    double() => const JsonDouble().encode(value),
+    null || bool() || String() => value,
+    num() when !value.isFinite => throw JsonException.unsupported(expected: 'a finite number', found: value),
+    num() => value,
     List<Object?>() => _encodeList(value),
     Map<Object?, Object?>() => _encodeMap(value),
     _ => _encodeObject(value),
@@ -338,20 +419,26 @@ final class JsonAny extends JsonType<Object?> {
     }
   }
 
-  /// What the `toJson()` of [value] writes, as `jsonEncode` would call it.
+  /// What the `toJson()` of [value] writes, read back from `jsonEncode`,
+  /// which calls it, then checked as any value.
   Object? _encodeObject(Object value) {
     final depth = jsonDepth;
     jsonDepth = enterJsonLevel(depth);
     try {
-      final Object? json;
+      final String text;
       try {
-        // ignore: avoid_dynamic_calls, what jsonEncode calls on any object.
-        json = (value as dynamic).toJson();
-        // ignore: avoid_catching_errors, how jsonEncode tells it has none.
-      } on NoSuchMethodError {
-        throw JsonException.unsupported(expected: 'a value of JSON', found: value);
+        text = jsonEncode(value);
+      } on Object catch (error, stack) {
+        if (error is! JsonUnsupportedObjectError) rethrow;
+        var unsupported = error;
+        for (var inner = error.cause; inner is JsonUnsupportedObjectError; inner = inner.cause) {
+          unsupported = inner;
+        }
+        final cause = unsupported.cause;
+        if (cause != null && cause is! NoSuchMethodError) Error.throwWithStackTrace(cause, stack);
+        throw JsonException.unsupported(expected: 'a value of JSON', found: unsupported.unsupportedObject);
       }
-      return encode(json);
+      return encode(jsonDecode(text));
     } finally {
       jsonDepth = depth;
     }

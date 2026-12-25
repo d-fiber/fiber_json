@@ -1,0 +1,3 @@
+tags:
+  fuzz:
+    skip: "Long seeded fuzz: run it with dart test --run-skipped --tags fuzz"

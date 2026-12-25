@@ -32,6 +32,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fiber_json/src/annotation/json.dart';
+import 'package:fiber_json/src/builder/read/json_default_code.dart';
 import 'package:fiber_json/src/builder/read/json_names.dart';
 import 'package:fiber_json/src/builder/read/json_type_reader.dart';
 import 'package:fiber_json/src/builder/read/json_type_refusal.dart';
@@ -372,7 +373,7 @@ final class JsonModelReader {
       arguments[parameterName] = _Argument(
         kind: parameter.isNamed ? JsonArgument.named : JsonArgument.positional,
         position: parameter.isNamed ? null : position++,
-        defaultCode: parameter.hasDefaultValue ? parameter.defaultValueCode : null,
+        defaultCode: jsonDefaultCode(parameter: parameter, model: element),
       );
     }
     return arguments;

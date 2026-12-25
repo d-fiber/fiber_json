@@ -672,4 +672,81 @@ final class Other extends Shape {
       expect(outcome.part, matches(RegExp(r"_\$OtherEntries\(Other value\) => <String, Object\?>\{\s+'type'")));
     });
   });
+
+  group('a default value', () {
+    final variants = <String, String>{
+      'naming a static constant of the model': '''
+@Json()
+final class Retry {
+  static const int fallback = 3;
+  final int count;
+  const Retry({this.count = fallback});
+}''',
+      'naming a static constant of the model, positional': '''
+@Json()
+final class Page {
+  static const int first = 1;
+  final int number;
+  const Page([this.number = first]);
+}''',
+      'naming a private static constant inside a list': '''
+@Json()
+final class Retry {
+  static const int _low = 1;
+  static const int _high = 9;
+  final List<int> delays;
+  const Retry({this.delays = const <int>[_low, _high, Retry._high]});
+}''',
+      'naming a static constant inside a text': r'''
+@Json()
+final class Greeting {
+  static const String name = 'world';
+  final String text;
+  const Greeting({this.text = 'hello $name, ${name}!'});
+}''',
+      'written as a dot shorthand named as a static constant of the model': '''
+enum Status { active, closed }
+
+@Json()
+final class Ticket {
+  static const Status active = Status.closed;
+  final Status status;
+  const Ticket({this.status = .active});
+}''',
+      'naming a constant called json': '''
+const int json = 3;
+
+@Json()
+final class Retry {
+  final int count;
+  const Retry({this.count = json});
+}''',
+      'naming a constant called model, with a field set after': '''
+const int model = 3;
+
+@Json()
+final class Retry {
+  final int count;
+  int attempts = 0;
+  Retry({this.count = model});
+}''',
+    };
+    for (final MapEntry(key: name, value: body) in variants.entries) {
+      test('compiles $name', () async {
+        // Act
+        final outcome = await compiles(body);
+
+        // Assert
+        expect(outcome.part, isNot(contains('orElse: () => fallback')));
+      });
+    }
+
+    test('qualifies the static constant with the name of the model', () async {
+      // Act
+      final outcome = await compiles(variants.values.first);
+
+      // Assert
+      expect(outcome.part, contains('orElse: () => Retry.fallback'));
+    });
+  });
 }
