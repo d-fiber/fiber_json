@@ -1,4 +1,10 @@
-## 2.0.1
+## 3.0.0
+
+### Breaking changes
+
+* `JsonIntKey` refuses a key that is not written as `encode` writes it: leading zeros and `-0`, as `"007"` or `"-0"`, throw `unknownValue` with the path of the key, where they were read as `7` and `0`. A map keyed by `int` now writes back the keys it read, and two spellings of one key no longer collide. A server that sends such keys needs a `String` key or a converter of your own.
+
+### Fixes
 
 * A text cut short in the message of a `JsonException` no longer splits a surrogate pair, which became a broken character in UTF-8 logs.
 * The message of a `JsonException` writes escaped the control characters of a key in its path and of a text it shows, so a JSON value can no longer write a line break or an escape of the terminal in a log.
