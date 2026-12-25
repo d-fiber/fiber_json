@@ -1,3 +1,12 @@
+## 2.0.1
+
+* A text cut short in the message of a `JsonException` no longer splits a surrogate pair, which became a broken character in UTF-8 logs.
+* The message of a `JsonException` writes escaped the control characters of a key in its path and of a text it shows, so a JSON value can no longer write a line break or an escape of the terminal in a log.
+* A `NoSuchMethodError` thrown from inside the `toJson` of a value of an `Object?` field is thrown again with its stack, instead of being reported as a value without `toJson`.
+* An enum given a number that is not whole is refused as `unknownValue`, with the list of its values, as a whole number is.
+* The generated parts write escaped the characters of a key that do not show: control characters, the characters that change the direction or the spacing of a text, and lone surrogates, which a UTF-8 file cannot hold.
+* The builder refuses an enum value with two `@JsonValue`, instead of writing a part that does not compile.
+
 ## 2.0.0
 
 ### Breaking changes

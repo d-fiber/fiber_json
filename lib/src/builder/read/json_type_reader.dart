@@ -298,6 +298,7 @@ final class JsonTypeReader {
     String? fallback;
     for (final constant in element.constants) {
       Object value = constant.name!;
+      var isValueGiven = false;
       for (final annotation in constant.metadata.annotations) {
         final annotationValue = annotation.computeConstantValue();
         if (_isAnnotation(value: annotationValue, name: 'JsonFallback')) {
@@ -319,6 +320,12 @@ final class JsonTypeReader {
         if (!_isAnnotation(value: annotationValue, name: 'JsonValue')) {
           continue;
         }
+        if (isValueGiven) {
+          throw JsonTypeRefusal(
+            '${element.name}.${constant.name} has two @JsonValue: keep one, '
+            'the one it is written as.',
+          );
+        }
         final field = annotationValue!.getField('value');
         final text = field?.toStringValue();
         final number = field?.toIntValue();
@@ -329,6 +336,7 @@ final class JsonTypeReader {
           );
         }
         value = text ?? number!;
+        isValueGiven = true;
         entries.add(
           '$name.${constant.name}: '
           '${text == null ? '$number' : dartString(text)}',

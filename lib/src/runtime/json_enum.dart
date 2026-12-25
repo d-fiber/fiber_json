@@ -69,7 +69,7 @@ final class JsonEnum<T extends Enum> extends JsonType<T> {
     }
     final fallback = this.fallback;
     if (fallback != null && (json is String || json is num)) return fallback;
-    if (json is! String && json is! int) {
+    if (json is! String && json is! num) {
       throw JsonException.wrongType(expected: 'a text or a number', found: json);
     }
     throw JsonException(
