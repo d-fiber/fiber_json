@@ -66,9 +66,9 @@ void _measure(String name, Object? Function() run) {
   }
   final times = <int>[];
   for (var round = 0; round < 7; round++) {
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
     run();
-    times.add(watch.elapsedMilliseconds);
+    times.add(stopwatch.elapsedMilliseconds);
   }
   times.sort();
   stdout.writeln('$name: ${times[times.length ~/ 2]} ms');

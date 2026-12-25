@@ -85,7 +85,7 @@ final class JsonList<T> extends JsonType<List<T>> {
 
 /// The values of a set, each written by [item], with the index of the one
 /// at fault.
-List<Object?> _encodeAll<T>({required JsonType<T> item, required Iterable<T> values}) {
+List<Object?> _encode<T>({required JsonType<T> item, required Iterable<T> values}) {
   final depth = jsonDepth;
   jsonDepth = enterJsonLevel(depth);
   var index = 0;
@@ -116,7 +116,7 @@ final class JsonSet<T> extends JsonType<Set<T>> {
   Set<T> decode(Object? json) => Set<T>.unmodifiable(JsonList<T>(item).decode(json));
 
   @override
-  Object? encode(Set<T> value) => _encodeAll(item: item, values: value);
+  Object? encode(Set<T> value) => _encode(item: item, values: value);
 }
 
 /// A `Map`, written as an object: its keys are texts written by [key], its
@@ -228,13 +228,6 @@ final class JsonIntKey extends JsonType<int> {
 final _digits = RegExp(r'^(0|-?[1-9][0-9]*)$');
 
 /// Whether [key] holds the number that [text] writes: on the web, a number
-/// past 2^53 parses to the nearest one a double holds.
-bool _isExact({required int key, required String text}) {
-  final isNegative = text.startsWith('-');
-  var start = isNegative ? 1 : 0;
-  while (start < text.length - 1 && text.codeUnitAt(start) == 0x30) {
-    start++;
-  }
-  final digits = text.substring(start);
-  return '$key' == (isNegative && digits != '0' ? '-$digits' : digits);
-}
+/// past 2^53 parses to the nearest one a double holds. [text] is canonical,
+/// so the key writes it back exactly when it holds that number.
+bool _isExact({required int key, required String text}) => '$key' == text;

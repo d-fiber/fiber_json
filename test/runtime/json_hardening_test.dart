@@ -79,14 +79,14 @@ void main() {
     test('refuses a longer text before it parses it', () {
       // Arrange
       final digits = '1' * 1000000;
-      final watch = Stopwatch()..start();
+      final stopwatch = Stopwatch()..start();
 
       // Act
       void decode() => const JsonBigInt().decode(digits);
 
       // Assert
       expect(decode, _fault(code: JsonErrorCode.unknownValue));
-      expect(watch.elapsedMilliseconds, lessThan(100));
+      expect(stopwatch.elapsedMilliseconds, lessThan(100));
     });
   });
 

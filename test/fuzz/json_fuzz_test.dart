@@ -109,13 +109,13 @@ void main() {
   test('a BigInt written as a text of a million digits is refused within 50 ms', () {
     // Arrange
     final digits = '7' * 1000000;
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
 
     // Act
     void decode() => const JsonBigInt().decode(digits);
 
     // Assert
     expect(decode, throwsA(isA<JsonException>()));
-    expect(watch.elapsedMilliseconds, lessThan(50));
+    expect(stopwatch.elapsedMilliseconds, lessThan(50));
   });
 }
