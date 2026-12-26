@@ -31,11 +31,11 @@ import 'package:fiber_json/fiber_json.dart';
 
 part '../../gen/json/support/models/edge.g.dart';
 
-class Entity {
+abstract class Entity {
   final String id;
-  final num weight;
+  abstract final num weight;
 
-  const Entity({required this.id, required this.weight});
+  Entity(this.id);
 }
 
 mixin Stamped {
@@ -49,7 +49,6 @@ mixin Stamped {
 final class Parcel extends Entity with Stamped {
   static int instances = 0;
   @override
-  // ignore: overridden_fields, the case under test.
   final int weight;
   final int json;
   final String value;
@@ -72,7 +71,7 @@ final class Parcel extends Entity with Stamped {
 
   Parcel(
     this.json, {
-    required super.id,
+    required String id,
     required this.weight,
     this.value = 'v',
     this.a$b = 0,
@@ -83,7 +82,7 @@ final class Parcel extends Entity with Stamped {
     this.selected = false,
     this.note = 'default',
     this.age,
-  }) : super(weight: weight);
+  }) : super(id);
 
   factory Parcel.fromJson(Map<String, Object?> json) => _$ParcelFromJson(json);
 

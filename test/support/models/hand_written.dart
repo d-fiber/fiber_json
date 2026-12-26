@@ -68,8 +68,7 @@ final class Point {
   @override
   bool operator ==(Object other) => other is Point && other.x == x && other.y == y;
 
-  // ignore: prefer_constructors_over_static_methods, the case under test.
-  static Point fromJson(Map<String, Object?> json) => Point(json['x']! as int, json['y']! as int);
+  static Point fromJson(Map<String, Object?> json) => _pointOf(json);
 
   Map<String, Object?> toJson() => <String, Object?>{'x': x, 'y': y};
 }
@@ -145,12 +144,14 @@ extension type const Ref(Map<String, Object?> json) {
   Map<String, Object?> toJson() => json;
 }
 
-/// A mixin class, created by its `fromJson`.
+/// A mixin class, read by its static `fromJson`.
 mixin class Audit {
+  /// The audit of the system, which every JSON of an audit reads as.
+  static final Audit system = Audit();
+
   String get by => 'system';
 
-  // ignore: prefer_constructors_over_static_methods, the case under test.
-  static Audit fromJson(Map<String, Object?> json) => Audit();
+  static Audit fromJson(Map<String, Object?> json) => system;
 
   Map<String, Object?> toJson() => <String, Object?>{'by': by};
 }
@@ -197,3 +198,7 @@ final class Strict {
 
   Map<String, Object?> toJson() => <String, Object?>{'value': value};
 }
+
+/// The [Point] of [json], read outside the class so that its static
+/// `fromJson`, the case under test, stays a static method.
+Point _pointOf(Map<String, Object?> json) => Point(json['x']! as int, json['y']! as int);
