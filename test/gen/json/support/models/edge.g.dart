@@ -28,9 +28,9 @@ Parcel _$ParcelFromJson(Object? json) => JsonModel.readObject(json: json, create
 
 Parcel _$ParcelFromObject(Map<String, Object?> json) {
   final model = Parcel(
-    json: _$parcelJson.read(json: json, key: 'json'),
     id: _$parcelId.read(json: json, key: 'id'),
     weight: _$parcelWeight.read(json: json, key: 'weight'),
+    json: _$parcelJson.read(json: json, key: 'json'),
     value: _$parcelValue.read(json: json, key: 'value', orElse: () => 'v'),
     a$b: _$parcelA$b.read(json: json, key: 'a\$b', orElse: () => 0),
     required: _$parcelRequired.read(json: json, key: 'required', orElse: () => 'yes'),
