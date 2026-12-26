@@ -98,9 +98,7 @@ final class JsonTypeReader {
 
   /// Whether the model writes the field, so its classes need a `toJson`.
   final bool isEncoding;
-
   final Set<JsonConverterAnnotation> _used = <JsonConverterAnnotation>{};
-
   var _isFallbackUsed = false;
 
   /// The reader of the types of one field.
@@ -267,12 +265,8 @@ final class JsonTypeReader {
       _used.add(converter);
       return JsonTypeCode(dartType: _code(type), code: converter.code, isConst: true);
     }
-    if (type.isDartCoreString) {
-      return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonString()', isConst: true);
-    }
-    if (type.isDartCoreInt) {
-      return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonIntKey()', isConst: true);
-    }
+    if (type.isDartCoreString) return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonString()', isConst: true);
+    if (type.isDartCoreInt) return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonIntKey()', isConst: true);
     if (type case InterfaceType(element: final EnumElement element)) {
       final code = _enum(element: element, isKey: true);
       if (_writesNumbers(element)) {
@@ -317,9 +311,7 @@ final class JsonTypeReader {
           fallback = constant.name;
           continue;
         }
-        if (!_isAnnotation(value: annotationValue, name: 'JsonValue')) {
-          continue;
-        }
+        if (!_isAnnotation(value: annotationValue, name: 'JsonValue')) continue;
         if (isValueGiven) {
           throw JsonTypeRefusal(
             '${element.name}.${constant.name} has two @JsonValue: keep one, '

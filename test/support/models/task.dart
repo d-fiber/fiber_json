@@ -63,7 +63,6 @@ final class Task {
   final int version;
   @JsonIgnore()
   final bool isSelected;
-
   String? note;
 
   Task({

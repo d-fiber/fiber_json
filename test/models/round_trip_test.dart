@@ -116,7 +116,7 @@ void main() {
         total: const Money(cents: 1, currency: 'EUR'),
         tip: const Money(cents: 2, currency: 'EUR'),
         maybeLines: const <Money?>[null],
-        points: <Point>{const Point(0, 0)},
+        points: <Point>{const Point(x: 0, y: 0)},
         byUnit: const <Unit, Money>{Unit.kilogram: Money(cents: 3, currency: 'EUR')},
         grid: const <List<Money>>[<Money>[]],
         groups: const <String, List<Money?>>{

@@ -69,9 +69,7 @@ final class JsonModelReader {
 
   static ElementAnnotation? _annotationOf({required Element element, required String name}) {
     for (final annotation in element.metadata.annotations) {
-      if (isAnnotation(value: annotation.computeConstantValue(), name: name)) {
-        return annotation;
-      }
+      if (isAnnotation(value: annotation.computeConstantValue(), name: name)) return annotation;
     }
     return null;
   }
@@ -309,9 +307,7 @@ final class JsonModelReader {
     final latest = <String, FieldElement>{};
     for (final owner in owners) {
       for (final field in owner.fields) {
-        if (field.isStatic || !field.isOriginDeclaration || !field.isPublic) {
-          continue;
-        }
+        if (field.isStatic || !field.isOriginDeclaration || !field.isPublic) continue;
         latest[field.name!] = field;
       }
     }
@@ -339,7 +335,7 @@ final class JsonModelReader {
         element: element,
       );
     }
-    final known = <String>{for (final field in fields) field.name!};
+    final known = fields.map((field) => field.name!).toSet();
     final arguments = <String, _Argument>{};
     var position = 0;
     var isSkipped = false;
@@ -443,9 +439,7 @@ final class JsonModelReader {
   static String? _keyOf(FieldElement field) {
     for (final annotation in field.metadata.annotations) {
       final value = annotation.computeConstantValue();
-      if (isAnnotation(value: value, name: 'JsonName')) {
-        return value!.getField('name')!.toStringValue();
-      }
+      if (isAnnotation(value: value, name: 'JsonName')) return value!.getField('name')!.toStringValue();
     }
     return null;
   }

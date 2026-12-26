@@ -80,7 +80,7 @@ void main() {
 
     test('reads back what it writes', () {
       // Arrange
-      const events = <Event>[Click(x: 3, y: 4), KeyPress(key: 'z', withShift: true), UnknownEvent(kind: 'scroll')];
+      const events = <Event>[Click(x: 3, y: 4), KeyPress(key: 'z', withShift: true), UnknownEvent('scroll')];
 
       // Act
       final read = events.map((event) => Event.fromJson(jsonDecode(jsonEncode(event.toJson())))).toList();

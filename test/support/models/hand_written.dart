@@ -60,7 +60,7 @@ final class Point {
   final int x;
   final int y;
 
-  const Point(this.x, this.y);
+  const Point({required this.x, required this.y});
 
   @override
   int get hashCode => Object.hash(x, y);
@@ -201,4 +201,4 @@ final class Strict {
 
 /// The [Point] of [json], read outside the class so that its static
 /// `fromJson`, the case under test, stays a static method.
-Point _pointOf(Map<String, Object?> json) => Point(json['x']! as int, json['y']! as int);
+Point _pointOf(Map<String, Object?> json) => Point(x: json['x']! as int, y: json['y']! as int);

@@ -53,14 +53,14 @@ void main() {
   final lines = json.map(Line.fromJson).toList();
   final handLines = json.map(HandLine.fromJson).toList();
   stdout.writeln('payload: ${(payload.length / 1000000).toStringAsFixed(1)} MB');
-  _measure('jsonDecode alone', () => jsonDecode(payload));
-  _measure('fromJson, generated', () => json.map(Line.fromJson).toList());
-  _measure('fromJson, by hand', () => json.map(HandLine.fromJson).toList());
-  _measure('toJson, generated', () => lines.map((line) => line.toJson()).toList());
-  _measure('toJson, by hand', () => handLines.map((line) => line.toJson()).toList());
+  _measure(name: 'jsonDecode alone', run: () => jsonDecode(payload));
+  _measure(name: 'fromJson, generated', run: () => json.map(Line.fromJson).toList());
+  _measure(name: 'fromJson, by hand', run: () => json.map(HandLine.fromJson).toList());
+  _measure(name: 'toJson, generated', run: () => lines.map((line) => line.toJson()).toList());
+  _measure(name: 'toJson, by hand', run: () => handLines.map((line) => line.toJson()).toList());
 }
 
-void _measure(String name, Object? Function() run) {
+void _measure({required String name, required Object? Function() run}) {
   for (var round = 0; round < 3; round++) {
     run();
   }

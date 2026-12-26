@@ -94,7 +94,7 @@ void main() {
       expect(order.tip, isNull);
       expect(order.lines.last, const Money(cents: 250, currency: 'EUR'));
       expect(order.maybeLines, <Money?>[null, const Money(cents: 1, currency: 'USD')]);
-      expect(order.points, <Point>{const Point(1, 2)});
+      expect(order.points, <Point>{const Point(x: 1, y: 2)});
       expect(order.byName['food']!.cents, 900);
       expect(order.byUnit[Unit.litre]!.cents, 350);
       expect(order.grid.first.single.cents, 5);

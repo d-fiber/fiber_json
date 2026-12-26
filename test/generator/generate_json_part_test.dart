@@ -200,7 +200,7 @@ void main() {
   });
 
   group('JsonGenerationException', () {
-    Future<JsonGenerationException> refusalOf(String body, {bool isPartDeclared = true}) async {
+    Future<JsonGenerationException> refusalOf({required String body, bool isPartDeclared = true}) async {
       final name = nextName();
       final library = await fixture.resolve(
         path: 'lib/$name.dart',
@@ -228,7 +228,7 @@ final class Item {
 ''';
 
       // Act
-      final error = await refusalOf(body);
+      final error = await refusalOf(body: body);
 
       // Assert
       expect(error.modelName, 'Item');
@@ -250,7 +250,7 @@ final class Item {
 ''';
 
       // Act
-      final error = await refusalOf(body);
+      final error = await refusalOf(body: body);
 
       // Assert
       expect(error.modelName, 'Item');
@@ -270,7 +270,7 @@ abstract class Item {
 ''';
 
       // Act
-      final error = await refusalOf(body);
+      final error = await refusalOf(body: body);
 
       // Assert
       expect(error.modelName, 'Item');
@@ -290,7 +290,7 @@ final class Item {
 ''';
 
       // Act
-      final error = await refusalOf(body, isPartDeclared: false);
+      final error = await refusalOf(body: body, isPartDeclared: false);
 
       // Assert
       expect(error.modelName, 'Item');

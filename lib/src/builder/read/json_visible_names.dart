@@ -47,9 +47,7 @@ final class JsonVisibleNames {
     final fragment = library.firstFragment;
     if (_isJsonType(fragment.scope.lookup('JsonType').getter)) return '';
     for (final prefix in fragment.prefixes) {
-      if (_isJsonType(prefix.scope.lookup('JsonType').getter)) {
-        return '${prefix.name}.';
-      }
+      if (_isJsonType(prefix.scope.lookup('JsonType').getter)) return '${prefix.name}.';
     }
     return null;
   }
@@ -59,11 +57,9 @@ final class JsonVisibleNames {
   String nameOf(Element element) {
     final name = element.name!;
     final fragment = library.firstFragment;
-    if (_same(fragment.scope.lookup(name).getter, element)) return name;
+    if (_same(found: fragment.scope.lookup(name).getter, element: element)) return name;
     for (final prefix in fragment.prefixes) {
-      if (_same(prefix.scope.lookup(name).getter, element)) {
-        return '${prefix.name}.$name';
-      }
+      if (_same(found: prefix.scope.lookup(name).getter, element: element)) return '${prefix.name}.$name';
     }
     throw JsonTypeRefusal(
       '$name comes from ${element.library?.uri}, which the file of the model '
@@ -86,7 +82,8 @@ final class JsonVisibleNames {
     };
   }
 
-  static bool _same(Element? found, Element element) => found != null && found.baseElement == element.baseElement;
+  static bool _same({required Element? found, required Element element}) =>
+      found != null && found.baseElement == element.baseElement;
 
   static bool _isJsonType(Element? element) =>
       element is ClassElement &&

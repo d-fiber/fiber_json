@@ -91,6 +91,13 @@ final class JsonException implements Exception {
   /// for a fault [JsonErrorCode.invalidValue].
   final Object? cause;
 
+  /// The control characters: C0, `DEL` and C1.
+  static final RegExp _controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
+
+  /// The segments of a long [path] that [toString] shows at each end, so
+  /// that the path of a JSON nested 500 levels deep stays readable.
+  static const _shownSegments = 8;
+
   /// The fault [code], explained by [message], at [path].
   const JsonException({required this.code, required this.message, this.path = const <String>[], this.cause});
 
@@ -174,9 +181,6 @@ final class JsonException implements Exception {
 
   static bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
 
-  /// The control characters: C0, `DEL` and C1.
-  static final RegExp _controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
-
   /// [text] in double quotes, as it is written in a log: unchanged when it
   /// has no control character, or else written as JSON writes a text, with
   /// `DEL` and the C1 characters escaped as well, so that a value cannot
@@ -191,8 +195,4 @@ final class JsonException implements Exception {
         r'\u'
         '${match[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
   );
-
-  /// The segments of a long [path] that [toString] shows at each end, so
-  /// that the path of a JSON nested 500 levels deep stays readable.
-  static const _shownSegments = 8;
 }
