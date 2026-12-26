@@ -1,3 +1,9 @@
+## 3.0.1
+
+### Fixes
+
+* The generated parts ignore only the lints, with `// ignore_for_file: type=lint`, and no longer `unused_element`: the builder writes only the functions that the library calls, as `_$TaskFromJson` and `_$TaskToJson`, the functions they call, and the `JsonType` of the fields that these read or write. A case of a `@JsonUnion` gets no `fromJson` of its own when only the union reads it, a union only read gets no `toJson`, and a field that only `toJson` writes gets no `JsonType` when `toJson` is not written, so a package that analyzes its generated parts sees no warning.
+
 ## 3.0.0
 
 ### Breaking changes
