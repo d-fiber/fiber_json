@@ -212,18 +212,6 @@ void main() {
     });
   });
 
-  group('Pair', () {
-    test('reads positional parameters, the optional ones too', () {
-      // Act
-      final short = Pair.fromJson(<String, Object?>{'left': 1});
-      final long = Pair.fromJson(<String, Object?>{'left': 1, 'right': 2, 'extra': 3});
-
-      // Assert
-      expect(<int?>[short.left, short.right, short.extra], <int?>[1, 0, null]);
-      expect(<int?>[long.left, long.right, long.extra], <int?>[1, 2, 3]);
-    });
-  });
-
   group('Sparse, with isNullIncluded: false', () {
     test('leaves out a null dynamic field too', () {
       // Act

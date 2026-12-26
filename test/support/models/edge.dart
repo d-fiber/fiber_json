@@ -69,8 +69,8 @@ final class Parcel extends Entity with Stamped {
   int count = 3;
   String? comment = 'none';
 
-  Parcel(
-    this.json, {
+  Parcel({
+    required this.json,
     required String id,
     required this.weight,
     this.value = 'v',
@@ -101,20 +101,6 @@ final class Age {
   factory Age.fromJson(Map<String, Object?> json) => _$AgeFromJson(json);
 
   Map<String, Object?> toJson() => _$AgeToJson(this);
-}
-
-/// A model with positional parameters, one optional.
-@Json()
-final class Pair {
-  final int left;
-  final int right;
-  final int? extra;
-
-  const Pair(this.left, [this.right = 0, this.extra]);
-
-  factory Pair.fromJson(Map<String, Object?> json) => _$PairFromJson(json);
-
-  Map<String, Object?> toJson() => _$PairToJson(this);
 }
 
 /// A model that leaves out its null keys, of any kind.

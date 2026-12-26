@@ -414,7 +414,15 @@ final class Outer {
       );
 
       // Assert
-      expect(outcome.part, contains('orElse: () => 2'));
+      final part = outcome.part!;
+      final reads = <String>[
+        r"_$outerA.read(json: json, key: 'a'),",
+        r"_$outerB.read(json: json, key: 'b', orElse: () => 2),",
+        r"_$outerC.read(json: json, key: 'c'),",
+      ];
+      final positions = reads.map(part.indexOf).toList();
+      expect(positions, everyElement(isNonNegative), reason: part);
+      expect(positions, orderedEquals(positions.toList()..sort()));
     });
 
     test('of types written through a typedef', () async {

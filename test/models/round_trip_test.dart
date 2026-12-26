@@ -151,7 +151,7 @@ void main() {
 
     test('Parcel', () {
       // Arrange
-      final parcel = Parcel(1, id: 'p', weight: 2, note: null, age: const Age(0), unicode: '\u0000')
+      final parcel = Parcel(json: 1, id: 'p', weight: 2, note: null, age: const Age(0), unicode: '\u0000')
         ..code = 'c'
         ..count = 0
         ..comment = null
@@ -176,9 +176,8 @@ void main() {
       expect(again.stampedAt, parcel.stampedAt);
     });
 
-    test('Pair, Sparse and Tree', () {
+    test('Sparse and Tree', () {
       // Arrange
-      const pair = Pair(1, 2, 3);
       const sparse = Sparse(loose: 1.5, values: <int?>[null], child: Sparse(), pages: <int, String>{1: ''});
       const tree = Tree(
         name: 'r',
@@ -186,12 +185,10 @@ void main() {
       );
 
       // Act
-      final pairAgain = _again(toJson: pair.toJson, fromJson: Pair.fromJson);
       final sparseAgain = _again(toJson: sparse.toJson, fromJson: Sparse.fromJson);
       final treeAgain = _again(toJson: tree.toJson, fromJson: Tree.fromJson);
 
       // Assert
-      expect(<int?>[pairAgain.left, pairAgain.right, pairAgain.extra], <int?>[1, 2, 3]);
       expect(sparseAgain.loose, 1.5);
       expect(sparseAgain.other, isNull);
       expect(sparseAgain.values, <int?>[null]);

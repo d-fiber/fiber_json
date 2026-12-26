@@ -28,7 +28,7 @@ Parcel _$ParcelFromJson(Object? json) => JsonModel.readObject(json: json, create
 
 Parcel _$ParcelFromObject(Map<String, Object?> json) {
   final model = Parcel(
-    _$parcelJson.read(json: json, key: 'json'),
+    json: _$parcelJson.read(json: json, key: 'json'),
     id: _$parcelId.read(json: json, key: 'id'),
     weight: _$parcelWeight.read(json: json, key: 'weight'),
     value: _$parcelValue.read(json: json, key: 'value', orElse: () => 'v'),
@@ -83,26 +83,6 @@ Age _$AgeFromObject(Map<String, Object?> json) => Age(_$ageYears.read(json: json
 Map<String, Object?> _$AgeToJson(Age value) => JsonModel.writeObject(value: value, entries: _$AgeEntries);
 
 Map<String, Object?> _$AgeEntries(Age value) => <String, Object?>{'years': _$ageYears.encode(value.years)};
-
-const JsonType<int> _$pairLeft = JsonInt();
-const JsonType<int> _$pairRight = JsonInt();
-const JsonType<int?> _$pairExtra = JsonNullable<int>(JsonInt());
-
-Pair _$PairFromJson(Object? json) => JsonModel.readObject(json: json, create: _$PairFromObject);
-
-Pair _$PairFromObject(Map<String, Object?> json) => Pair(
-  _$pairLeft.read(json: json, key: 'left'),
-  _$pairRight.read(json: json, key: 'right', orElse: () => 0),
-  _$pairExtra.read(json: json, key: 'extra'),
-);
-
-Map<String, Object?> _$PairToJson(Pair value) => JsonModel.writeObject(value: value, entries: _$PairEntries);
-
-Map<String, Object?> _$PairEntries(Pair value) => <String, Object?>{
-  'left': _$pairLeft.encode(value.left),
-  'right': _$pairRight.encode(value.right),
-  'extra': _$pairExtra.encode(value.extra),
-};
 
 const JsonType<Object?> _$sparseLoose = JsonAny();
 const JsonType<Object?> _$sparseOther = JsonAny();
