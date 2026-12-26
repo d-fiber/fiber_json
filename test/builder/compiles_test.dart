@@ -51,6 +51,17 @@ final class Other {
 }
 ''';
 
+/// The name of the first class of [body], its model.
+String _modelOf(String body) => RegExp(r'final class (\w+)').firstMatch(body)![1]!;
+
+/// The functions of a library that call the `fromJson` of each model of
+/// [reads] and the `toJson` of each model of [writes], which the part then
+/// writes, and nothing else.
+String _calls({required List<String> reads, required List<String> writes}) => <String>[
+  for (final model in reads) 'Object? read$model(Object? json) => _\$${model}FromJson(json);',
+  for (final model in writes) 'Map<String, Object?> write$model($model value) => _\$${model}ToJson(value);',
+].join('\n');
+
 void main() {
   late JsonFixture fixture;
 
@@ -59,11 +70,13 @@ void main() {
 
   Future<JsonBuildOutcome> compiles({
     required String body,
+    List<String> reads = const <String>['Outer'],
+    List<String> writes = const <String>['Outer'],
     String imports = '',
     String jsonImport = "import 'package:fiber_json/fiber_json.dart';",
   }) async {
     final outcome = await fixture.compile(
-      body: body,
+      body: '$body\n${_calls(reads: reads, writes: writes)}',
       imports: imports,
       jsonImport: jsonImport,
       files: <String, String>{'other.dart': _other, 'shared/shared.dart': _other},
@@ -237,6 +250,7 @@ final class Outer {
 
   const Outer(this.inners);
 }''',
+        reads: const <String>[],
       );
 
       // Assert
@@ -258,6 +272,7 @@ final class Outer {
 
   const Outer(this.inner);
 }''',
+        writes: const <String>[],
       );
 
       // Assert
@@ -555,6 +570,8 @@ final class TaskDue {
 
   const TaskDue(this.at);
 }''',
+        reads: const <String>['Task', 'TaskDue'],
+        writes: const <String>['Task', 'TaskDue'],
       );
 
       // Assert
@@ -587,6 +604,8 @@ final class Leaf {
 
   Map<String, Object?> toJson() => _$LeafToJson(this);
 }''',
+        reads: const <String>[],
+        writes: const <String>[],
       );
 
       // Assert
@@ -595,7 +614,7 @@ final class Leaf {
 
     test('writes the same part each time', () async {
       // Arrange
-      const body = '''
+      const body = r'''
 enum Kind { a, @JsonValue('B') b }
 
 @Json(rename: JsonRename.snake, isNullIncluded: false)
@@ -604,7 +623,9 @@ final class Outer {
   final DateTime? at;
 
   const Outer(this.byKind, {this.at});
-}''';
+}
+
+Object? roundTrip(Object? json) => _$OuterToJson(_$OuterFromJson(json));''';
 
       // Act
       final first = await fixture.build(body: body);
@@ -672,7 +693,7 @@ Object? write(Object? json) => _Task.fromJson(json).toJson();''',
     final outcome = await fixture.compile(
       body: "part 'part_model.dart';",
       files: <String, String>{
-        'part_model.dart': '''
+        'part_model.dart': r'''
 part of 'model_in_part.dart';
 
 @Json()
@@ -680,6 +701,8 @@ final class InPart {
   final int a;
 
   const InPart(this.a);
+
+  factory InPart.fromJson(Object? json) => _$InPartFromJson(json);
 }
 ''',
       },
@@ -690,6 +713,166 @@ final class InPart {
     expect(outcome.refusal, isNull);
     expect(outcome.problems, isEmpty);
     expect(outcome.part, contains(r'InPart _$InPartFromJson'));
+  });
+
+  group('writes only what the library calls, so that no member of the part goes unused', () {
+    const model = '''
+@Json()
+final class Outer {
+  final int id;
+  final String kind = 'outer';
+
+  const Outer(this.id);
+}''';
+
+    test('a model whose fromJson nobody calls has no fromJson', () async {
+      // Act
+      final outcome = await compiles(body: model, reads: const <String>[]);
+
+      // Assert
+      expect(outcome.part, isNot(contains(r'_$OuterFromJson')));
+      expect(outcome.part, isNot(contains(r'_$OuterFromObject')));
+      expect(outcome.part, contains(r'_$OuterToJson'));
+    });
+
+    test('a model whose toJson nobody calls has no toJson, nor the type of a field that only toJson writes', () async {
+      // Act
+      final outcome = await compiles(body: model, writes: const <String>[]);
+
+      // Assert
+      expect(outcome.part, isNot(contains(r'_$OuterToJson')));
+      expect(outcome.part, isNot(contains(r'_$OuterEntries')));
+      expect(outcome.part, isNot(contains(r'_$outerKind')));
+      expect(outcome.part, contains(r'_$outerId'));
+    });
+
+    test('a model that nobody calls leaves the part without code', () async {
+      // Act
+      final outcome = await compiles(body: model, reads: const <String>[], writes: const <String>[]);
+
+      // Assert
+      expect(outcome.part, isNot(contains(r'_$')));
+      expect(outcome.part!.trimRight().split('\n').last, startsWith("part of '"));
+    });
+
+    test('a model with fromJson: false keeps the type of a field that only toJson writes', () async {
+      // Act
+      final outcome = await compiles(
+        body: '''
+@Json(isDecoding: false)
+final class Outer {
+  final int id;
+  final String kind = 'outer';
+
+  const Outer(this.id);
+}''',
+        reads: const <String>[],
+      );
+
+      // Assert
+      expect(outcome.part, contains(r'_$outerKind'));
+    });
+
+    test('a model with toJson: false has no type of a field that only toJson writes', () async {
+      // Act
+      final outcome = await compiles(
+        body: '''
+@Json(isEncoding: false)
+final class Outer {
+  final int id;
+  final String kind = 'outer';
+
+  const Outer(this.id);
+}''',
+        writes: const <String>[],
+      );
+
+      // Assert
+      expect(outcome.part, isNot(contains(r'_$outerKind')));
+    });
+
+    const union = '''
+@JsonUnion(fallback: Other)
+sealed class Shape {
+  const Shape();
+}
+
+@Json()
+final class Circle extends Shape {
+  final double radius;
+
+  const Circle(this.radius);
+}
+
+@Json()
+final class Other extends Shape {
+  final String type;
+
+  const Other(this.type);
+}''';
+
+    test('a union read and written writes its cases through it, without their own fromJson', () async {
+      // Act
+      final outcome = await compiles(body: union, reads: const <String>['Shape'], writes: const <String>['Shape']);
+
+      // Assert
+      expect(outcome.part, contains(r'_$CircleFromObject'));
+      expect(outcome.part, contains(r'_$CircleToJson'));
+      expect(outcome.part, isNot(contains(r'_$CircleFromJson')));
+      expect(outcome.part, isNot(contains(r'_$OtherFromJson')));
+    });
+
+    test('a union only read has no toJson, for itself or for its cases', () async {
+      // Act
+      final outcome = await compiles(body: union, reads: const <String>['Shape'], writes: const <String>[]);
+
+      // Assert
+      expect(outcome.part, contains(r'_$OtherFromObject'));
+      expect(outcome.part, isNot(contains('ToJson')));
+      expect(outcome.part, isNot(contains('Entries')));
+    });
+
+    test('a union only written has no tag to read, nor a fromJson for its cases', () async {
+      // Act
+      final outcome = await compiles(body: union, reads: const <String>[], writes: const <String>['Shape']);
+
+      // Assert
+      expect(outcome.part, contains(r'_$ShapeToJson'));
+      expect(outcome.part, isNot(contains(r'_$shapeTag')));
+      expect(outcome.part, isNot(contains('FromObject')));
+      expect(outcome.part, isNot(contains('FromJson')));
+    });
+
+    test('a case of a union called on its own as well as through the union', () async {
+      // Act
+      final outcome = await compiles(
+        body: union,
+        reads: const <String>['Shape', 'Circle'],
+        writes: const <String>['Circle'],
+      );
+
+      // Assert
+      expect(outcome.part, contains(r'_$CircleFromJson'));
+      expect(outcome.part, contains(r'_$CircleToJson'));
+      expect(outcome.part, isNot(contains(r'_$ShapeToJson')));
+      expect(outcome.part, isNot(contains(r'_$OtherToJson')));
+    });
+
+    test('a name of the part in a comment or a text of the library is no call', () async {
+      // Act
+      final outcome = await compiles(
+        body:
+            '''
+$model
+
+/// Reads with _\$OuterFromJson.
+const String note = '_\\\$OuterFromJson';''',
+        reads: const <String>[],
+      );
+
+      // Assert
+      expect(outcome.part, isNot(contains(r'_$OuterFromJson')));
+    });
   });
 
   group('a union', () {
@@ -721,6 +904,8 @@ final class Drawing {
 
   const Drawing(this.shapes);
 }''',
+          reads: const <String>[],
+          writes: const <String>[],
           jsonImport: "import 'package:fiber_json/fiber_json.dart' as $prefix;",
         );
 
@@ -754,6 +939,8 @@ final class Other extends Shape {
 
   const Other({required this.type, this.extra = 0});
 }''',
+        reads: const <String>[],
+        writes: const <String>['Shape'],
       );
 
       // Assert
@@ -821,8 +1008,11 @@ final class Retry {
     };
     for (final MapEntry(key: name, value: body) in variants.entries) {
       test('compiles $name', () async {
+        // Arrange
+        final model = <String>[_modelOf(body)];
+
         // Act
-        final outcome = await compiles(body: body);
+        final outcome = await compiles(body: body, reads: model, writes: model);
 
         // Assert
         expect(outcome.part, isNot(contains('orElse: () => fallback')));
@@ -830,8 +1020,12 @@ final class Retry {
     }
 
     test('qualifies the static constant with the name of the model', () async {
+      // Arrange
+      final body = variants.values.first;
+      final model = <String>[_modelOf(body)];
+
       // Act
-      final outcome = await compiles(body: variants.values.first);
+      final outcome = await compiles(body: body, reads: model, writes: model);
 
       // Assert
       expect(outcome.part, contains('orElse: () => Retry.fallback'));
@@ -852,7 +1046,7 @@ final class Account {
 ''';
 
       // Assert
-      await compiles(body: body);
+      await compiles(body: body, reads: const <String>['Account'], writes: const <String>['Account']);
     });
 
     test('a key with a lone surrogate survives the UTF-8 file of the part', () async {
@@ -865,6 +1059,8 @@ final class Account {
 
   const Account({required this.id});
 }
+
+Object? readAccount(Object? json) => _$AccountFromJson(json);
 ''';
 
       // Act

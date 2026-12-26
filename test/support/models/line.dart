@@ -31,7 +31,7 @@ import 'package:fiber_json/fiber_json.dart';
 
 part '../../gen/json/support/models/line.g.dart';
 
-enum LineState { open, shipped, cancelled }
+enum LineState { pending, shipped, cancelled }
 
 /// The model the benchmark reads and writes, with the usual kinds of
 /// fields.
@@ -50,7 +50,7 @@ final class Line {
     required this.quantity,
     required this.price,
     required this.createdAt,
-    this.state = LineState.open,
+    this.state = LineState.pending,
     this.tags = const [],
     this.note,
   });

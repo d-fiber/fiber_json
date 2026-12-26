@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fiber_json/src/builder/json_generation_exception.dart';
 import 'package:fiber_json/src/builder/read/json_model_reader.dart';
@@ -160,9 +161,28 @@ String? _partOf({
           partOf: partOf,
           models: models,
           unions: unions,
+          calls: _callsOf(library: library, partUri: partUri),
           pageWidth: pageWidth,
           header: header,
         );
+}
+
+/// The names of the part, as `_$TaskFromJson`, that the code of [library]
+/// writes, its comments and its part at [partUri] left out.
+List<String> _callsOf({required LibraryElement library, required String partUri}) {
+  final part = library.uri.resolve(partUri);
+  return <String>[
+    for (final fragment in library.fragments)
+      if (fragment.source.uri != part && fragment.source.exists()) ..._partNamesIn(fragment.source.contents.data),
+  ];
+}
+
+/// The identifiers of [code] that start with `_$`, as the part names them.
+Iterable<String> _partNamesIn(String code) sync* {
+  final unit = parseString(content: code, throwIfDiagnostics: false).unit;
+  for (Token? token = unit.beginToken; token != null && !token.isEof; token = token.next) {
+    if (token.isIdentifier && token.lexeme.startsWith(r'_$')) yield token.lexeme;
+  }
 }
 
 /// Refuses [library], the file [fileName] that holds the model [element],
