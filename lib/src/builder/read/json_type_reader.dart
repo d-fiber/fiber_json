@@ -98,9 +98,7 @@ final class JsonTypeReader {
 
   /// Whether the model writes the field, so its classes need a `toJson`.
   final bool isEncoding;
-
   final Set<JsonConverterAnnotation> _used = <JsonConverterAnnotation>{};
-
   var _isFallbackUsed = false;
 
   /// The reader of the types of one field.
@@ -143,7 +141,7 @@ final class JsonTypeReader {
     final JsonTypeCode inner;
     if (converter != null) {
       _used.add(converter);
-      inner = JsonTypeCode(dartType: _code(nonNullable), code: converter.code, isConst: true);
+      inner = JsonTypeCode(dartType: _code(nonNullable), code: converter.code, isConst: _isConstable(nonNullable));
     } else {
       inner = _nonNullable(nonNullable);
     }
@@ -188,6 +186,13 @@ final class JsonTypeReader {
   }
 
   String _code(DartType type) => names.typeCode(type);
+
+  /// Whether the converter of [type] goes in a `const`: not when [type] is an
+  /// extension type, as `Cents` in `JsonNullable<Cents>(CentsJson())`, which
+  /// the analyzer of Dart 3.14 refuses in a constant although it compiles
+  /// (https://github.com/d-fiber/fiber_json/issues/34). Such a converter is
+  /// written in a `final`, built once for the part.
+  static bool _isConstable(DartType type) => type is! InterfaceType || type.element is! ExtensionTypeElement;
 
   static String _display(DartType type) => type.getDisplayString();
 
@@ -265,14 +270,10 @@ final class JsonTypeReader {
     final converter = _converterOf(type);
     if (converter != null) {
       _used.add(converter);
-      return JsonTypeCode(dartType: _code(type), code: converter.code, isConst: true);
+      return JsonTypeCode(dartType: _code(type), code: converter.code, isConst: _isConstable(type));
     }
-    if (type.isDartCoreString) {
-      return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonString()', isConst: true);
-    }
-    if (type.isDartCoreInt) {
-      return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonIntKey()', isConst: true);
-    }
+    if (type.isDartCoreString) return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonString()', isConst: true);
+    if (type.isDartCoreInt) return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonIntKey()', isConst: true);
     if (type case InterfaceType(element: final EnumElement element)) {
       final code = _enum(element: element, isKey: true);
       if (_writesNumbers(element)) {
@@ -298,6 +299,7 @@ final class JsonTypeReader {
     String? fallback;
     for (final constant in element.constants) {
       Object value = constant.name!;
+      var isValueGiven = false;
       for (final annotation in constant.metadata.annotations) {
         final annotationValue = annotation.computeConstantValue();
         if (_isAnnotation(value: annotationValue, name: 'JsonFallback')) {
@@ -316,8 +318,12 @@ final class JsonTypeReader {
           fallback = constant.name;
           continue;
         }
-        if (!_isAnnotation(value: annotationValue, name: 'JsonValue')) {
-          continue;
+        if (!_isAnnotation(value: annotationValue, name: 'JsonValue')) continue;
+        if (isValueGiven) {
+          throw JsonTypeRefusal(
+            '${element.name}.${constant.name} has two @JsonValue: keep one, '
+            'the one it is written as.',
+          );
         }
         final field = annotationValue!.getField('value');
         final text = field?.toStringValue();
@@ -329,6 +335,7 @@ final class JsonTypeReader {
           );
         }
         value = text ?? number!;
+        isValueGiven = true;
         entries.add(
           '$name.${constant.name}: '
           '${text == null ? '$number' : dartString(text)}',

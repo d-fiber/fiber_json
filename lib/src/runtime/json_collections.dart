@@ -85,7 +85,7 @@ final class JsonList<T> extends JsonType<List<T>> {
 
 /// The values of a set, each written by [item], with the index of the one
 /// at fault.
-List<Object?> _encodeAll<T>({required JsonType<T> item, required Iterable<T> values}) {
+List<Object?> _encode<T>({required JsonType<T> item, required Iterable<T> values}) {
   final depth = jsonDepth;
   jsonDepth = enterJsonLevel(depth);
   var index = 0;
@@ -116,7 +116,7 @@ final class JsonSet<T> extends JsonType<Set<T>> {
   Set<T> decode(Object? json) => Set<T>.unmodifiable(JsonList<T>(item).decode(json));
 
   @override
-  Object? encode(Set<T> value) => _encodeAll(item: item, values: value);
+  Object? encode(Set<T> value) => _encode(item: item, values: value);
 }
 
 /// A `Map`, written as an object: its keys are texts written by [key], its
@@ -200,9 +200,11 @@ final class JsonMap<K, V> extends JsonType<Map<K, V>> {
 }
 
 /// An `int` key of a [JsonMap], written as a text of digits, with a `-`
-/// before when it is negative: `"42"`, `"-1"`. Spaces, a `+` or a `0x` are
-/// refused, and so is a number that an `int` cannot hold exactly, such as
-/// one past 2^53 on the web, rather than read as another key.
+/// before when it is negative: `"42"`, `"-1"`, as `encode` writes it.
+/// Spaces, a `+`, a `0x`, leading zeros and `-0` are refused, so that a key
+/// is written back as it was read, and so is a number that an `int` cannot
+/// hold exactly, such as one past 2^53 on the web, rather than read as
+/// another key.
 final class JsonIntKey extends JsonType<int> {
   /// The type of a whole number used as a key.
   const JsonIntKey();
@@ -223,16 +225,9 @@ final class JsonIntKey extends JsonType<int> {
   Object? encode(int value) => '$value';
 }
 
-final _digits = RegExp(r'^-?[0-9]+$');
+final _digits = RegExp(r'^(0|-?[1-9][0-9]*)$');
 
 /// Whether [key] holds the number that [text] writes: on the web, a number
-/// past 2^53 parses to the nearest one a double holds.
-bool _isExact({required int key, required String text}) {
-  final isNegative = text.startsWith('-');
-  var start = isNegative ? 1 : 0;
-  while (start < text.length - 1 && text.codeUnitAt(start) == 0x30) {
-    start++;
-  }
-  final digits = text.substring(start);
-  return '$key' == (isNegative && digits != '0' ? '-$digits' : digits);
-}
+/// past 2^53 parses to the nearest one a double holds. [text] is canonical,
+/// so the key writes it back exactly when it holds that number.
+bool _isExact({required int key, required String text}) => '$key' == text;

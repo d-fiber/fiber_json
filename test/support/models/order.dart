@@ -94,7 +94,7 @@ final class Report {
 final class Request {
   final hw.Command command;
 
-  const Request({required this.command});
+  const Request(this.command);
 
   factory Request.fromJson(Map<String, Object?> json) => _$RequestFromJson(json);
 }

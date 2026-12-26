@@ -45,6 +45,22 @@ void main() {
   tearDownAll(() => fixture.dispose());
 
   final refusals = <String, String>{
+    '''
+enum Status {
+  @JsonValue('a')
+  @JsonValue('b')
+  active,
+  closed,
+}
+
+@Json()
+final class Ticket {
+  final Status status;
+
+  const Ticket({required this.status});
+}
+''':
+        'Status.active has two @JsonValue',
     'a missing part': 'add part',
     '''
 final class Money {
@@ -660,8 +676,8 @@ final class Item {
     test('refuses ${body.split('\n').first}… with "$message"', () async {
       // Act
       final outcome = body == 'a missing part'
-          ? await fixture.build('@Json()\nfinal class Item {\n  const Item();\n}', isPartWritten: false)
-          : await fixture.build(body);
+          ? await fixture.build(body: '@Json()\nfinal class Item {\n  const Item();\n}', isPartWritten: false)
+          : await fixture.build(body: body);
 
       // Assert
       expect(outcome, contains(message));
@@ -671,7 +687,7 @@ final class Item {
   test('refuses a type from a library the model does not import', () async {
     // Act
     final outcome = await fixture.compile(
-      '''
+      body: '''
 @Json()
 final class Outer extends Base {
   const Outer(super.hidden);
@@ -701,7 +717,7 @@ final class Outer extends Base {
   test('refuses a part of another name', () async {
     // Act
     final outcome = await fixture.compile(
-      "part 'models.g.dart';\n\n@Json()\nfinal class Outer {\n  const Outer();\n}",
+      body: "part 'models.g.dart';\n\n@Json()\nfinal class Outer {\n  const Outer();\n}",
       isPartWritten: false,
     );
 
@@ -712,7 +728,7 @@ final class Outer extends Base {
   test('refuses a part next to the file, where it was before', () async {
     // Act
     final outcome = await fixture.compile(
-      "part 'task.g.dart';\n\n@Json()\nfinal class Task {\n  const Task();\n}",
+      body: "part 'task.g.dart';\n\n@Json()\nfinal class Task {\n  const Task();\n}",
       name: 'src/orders/task',
       isPartWritten: false,
     );
@@ -730,7 +746,7 @@ final class Outer extends Base {
   test('refuses a model without part with the path of its part', () async {
     // Act
     final outcome = await fixture.compile(
-      '@Json()\nfinal class Task {\n  const Task();\n}',
+      body: '@Json()\nfinal class Task {\n  const Task();\n}',
       name: 'src/orders/task',
       isPartWritten: false,
     );
@@ -742,7 +758,7 @@ final class Outer extends Base {
   test('refuses a library that hides JsonType from fiber_json', () async {
     // Act
     final outcome = await fixture.compile(
-      '@Json()\nfinal class Outer {\n  const Outer();\n}',
+      body: '@Json()\nfinal class Outer {\n  const Outer();\n}',
       jsonImport: "import 'package:fiber_json/fiber_json.dart' show Json;",
     );
 
@@ -753,7 +769,7 @@ final class Outer extends Base {
   test('the analyzer flags @Json on a function, the builder skips it', () async {
     // Act
     final outcome = await fixture.compile(
-      "@Json()\nvoid run() {}\n\n@JsonName('x')\nfinal int count = 0;",
+      body: "@Json()\nvoid run() {}\n\n@JsonName('x')\nfinal int count = 0;",
       isPartWritten: false,
     );
 
@@ -768,7 +784,7 @@ final class Outer extends Base {
 
   test('a library without @Json gets no part', () async {
     // Act
-    final outcome = await fixture.build('final class Item {}', isPartWritten: false);
+    final outcome = await fixture.build(body: 'final class Item {}', isPartWritten: false);
 
     // Assert
     expect(outcome, 'no part');

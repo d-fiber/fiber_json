@@ -79,14 +79,14 @@ void main() {
     test('refuses a longer text before it parses it', () {
       // Arrange
       final digits = '1' * 1000000;
-      final watch = Stopwatch()..start();
+      final stopwatch = Stopwatch()..start();
 
       // Act
       void decode() => const JsonBigInt().decode(digits);
 
       // Assert
       expect(decode, _fault(code: JsonErrorCode.unknownValue));
-      expect(watch.elapsedMilliseconds, lessThan(100));
+      expect(stopwatch.elapsedMilliseconds, lessThan(100));
     });
   });
 
@@ -193,12 +193,30 @@ void main() {
       }
     });
 
-    test('reads leading zeros and minus zero as the same number', () {
+    test('refuses a key that is not written canonically', () {
       // Assert
-      expect(const JsonIntKey().decode('007'), 7);
-      expect(const JsonIntKey().decode('-0'), 0);
-      expect(const JsonIntKey().decode('-0012'), -12);
+      for (final key in <String>['007', '-0', '-0012', '00']) {
+        expect(() => const JsonIntKey().decode(key), _fault(code: JsonErrorCode.unknownValue), reason: key);
+      }
+    });
+
+    test('reads the keys it writes', () {
+      // Assert
+      expect(const JsonIntKey().decode('0'), 0);
+      expect(const JsonIntKey().decode('-12'), -12);
       expect(const JsonIntKey().decode('-9007199254740991'), -9007199254740991);
+    });
+
+    test('a map keyed by int writes back the keys it read', () {
+      // Arrange
+      const type = JsonMap<int, int>(key: JsonIntKey(), value: JsonInt());
+      final json = <String, Object?>{'7': 1, '0': 2, '-3': 3};
+
+      // Act
+      final written = type.encode(type.decode(json));
+
+      // Assert
+      expect(written, json);
     });
   });
 

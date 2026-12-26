@@ -28,7 +28,10 @@
 // in legal action.
 
 /// [text] as a literal of Dart in single quotes, which escapes the quotes,
-/// the dollars, the backslashes and the control characters.
+/// the dollars, the backslashes, the control characters, the characters
+/// that change the direction or the spacing of a text without showing,
+/// and the lone surrogates, which a UTF-8 file cannot hold: the literal
+/// keeps the value of [text] and reads the same in any editor.
 String dartString(String text) {
   final code = StringBuffer("'");
   for (final rune in text.runes) {
@@ -39,9 +42,23 @@ String dartString(String text) {
       0x0A => r'\n',
       0x0D => r'\r',
       0x09 => r'\t',
-      < 0x20 || 0x7F => '\\u{${rune.toRadixString(16)}}',
+      _ when _isHidden(rune) => '\\u{${rune.toRadixString(16)}}',
       _ => String.fromCharCode(rune),
     });
   }
   return (code..write("'")).toString();
 }
+
+/// Whether [rune] does not show in a text: a control character (C0, `DEL`
+/// and C1), a format character that changes the spacing or the direction
+/// of a text (U+200B to U+200F, U+2028 to U+202E, U+2060 to U+2069,
+/// U+FEFF), or a surrogate, met alone.
+bool _isHidden(int rune) =>
+    rune < 0x20 ||
+    (rune >= 0x7F && rune <= 0x9F) ||
+    rune == 0xAD ||
+    (rune >= 0x200B && rune <= 0x200F) ||
+    (rune >= 0x2028 && rune <= 0x202E) ||
+    (rune >= 0x2060 && rune <= 0x2069) ||
+    rune == 0xFEFF ||
+    (rune >= 0xD800 && rune <= 0xDFFF);

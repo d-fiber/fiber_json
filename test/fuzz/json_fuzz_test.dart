@@ -47,15 +47,15 @@ final class _Seeded {
     return _state % bound;
   }
 
-  Object? value({required int depth}) => switch (next(depth > 4 ? 6 : 8)) {
+  Object? value(int depth) => switch (next(depth > 4 ? 6 : 8)) {
     0 => null,
     1 => next(2) == 0,
     2 => next(2000000) - 1000000,
     3 => (next(2000000) - 1000000) / (1 + next(97)),
     4 => text(),
     5 => '${next(10)}${next(10)}',
-    6 => <Object?>[for (var index = 0; index < next(4); index++) value(depth: depth + 1)],
-    _ => <String, Object?>{for (var index = 0; index < next(4); index++) text(): value(depth: depth + 1)},
+    6 => <Object?>[for (var index = 0; index < next(4); index++) value(depth + 1)],
+    _ => <String, Object?>{for (var index = 0; index < next(4); index++) text(): value(depth + 1)},
   };
 
   String text() {
@@ -72,7 +72,7 @@ void main() {
 
     // Act
     for (var round = 0; round < 20000; round++) {
-      final value = seeded.value(depth: 0);
+      final value = seeded.value(0);
       final read = const JsonAny().decode(jsonDecode(jsonEncode(value)));
       final written = jsonEncode(const JsonAny().encode(read));
       if (written != jsonEncode(value)) failures.add(jsonEncode(value));
@@ -109,13 +109,13 @@ void main() {
   test('a BigInt written as a text of a million digits is refused within 50 ms', () {
     // Arrange
     final digits = '7' * 1000000;
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
 
     // Act
     void decode() => const JsonBigInt().decode(digits);
 
     // Assert
     expect(decode, throwsA(isA<JsonException>()));
-    expect(watch.elapsedMilliseconds, lessThan(50));
+    expect(stopwatch.elapsedMilliseconds, lessThan(50));
   });
 }

@@ -28,9 +28,9 @@ Parcel _$ParcelFromJson(Object? json) => JsonModel.readObject(json: json, create
 
 Parcel _$ParcelFromObject(Map<String, Object?> json) {
   final model = Parcel(
-    _$parcelJson.read(json: json, key: 'json'),
     id: _$parcelId.read(json: json, key: 'id'),
     weight: _$parcelWeight.read(json: json, key: 'weight'),
+    json: _$parcelJson.read(json: json, key: 'json'),
     value: _$parcelValue.read(json: json, key: 'value', orElse: () => 'v'),
     a$b: _$parcelA$b.read(json: json, key: 'a\$b', orElse: () => 0),
     required: _$parcelRequired.read(json: json, key: 'required', orElse: () => 'yes'),
@@ -84,25 +84,16 @@ Map<String, Object?> _$AgeToJson(Age value) => JsonModel.writeObject(value: valu
 
 Map<String, Object?> _$AgeEntries(Age value) => <String, Object?>{'years': _$ageYears.encode(value.years)};
 
-const JsonType<int> _$pairLeft = JsonInt();
-const JsonType<int> _$pairRight = JsonInt();
-const JsonType<int?> _$pairExtra = JsonNullable<int>(JsonInt());
+const JsonType<int> _$scorePoints = JsonInt();
 
-Pair _$PairFromJson(Object? json) => JsonModel.readObject(json: json, create: _$PairFromObject);
+Score _$ScoreFromJson(Object? json) => JsonModel.readObject(json: json, create: _$ScoreFromObject);
 
-Pair _$PairFromObject(Map<String, Object?> json) => Pair(
-  _$pairLeft.read(json: json, key: 'left'),
-  _$pairRight.read(json: json, key: 'right', orElse: () => 0),
-  _$pairExtra.read(json: json, key: 'extra'),
-);
+Score _$ScoreFromObject(Map<String, Object?> json) =>
+    Score(_$scorePoints.read(json: json, key: 'points', orElse: () => 1));
 
-Map<String, Object?> _$PairToJson(Pair value) => JsonModel.writeObject(value: value, entries: _$PairEntries);
+Map<String, Object?> _$ScoreToJson(Score value) => JsonModel.writeObject(value: value, entries: _$ScoreEntries);
 
-Map<String, Object?> _$PairEntries(Pair value) => <String, Object?>{
-  'left': _$pairLeft.encode(value.left),
-  'right': _$pairRight.encode(value.right),
-  'extra': _$pairExtra.encode(value.extra),
-};
+Map<String, Object?> _$ScoreEntries(Score value) => <String, Object?>{'points': _$scorePoints.encode(value.points)};
 
 const JsonType<Object?> _$sparseLoose = JsonAny();
 const JsonType<Object?> _$sparseOther = JsonAny();

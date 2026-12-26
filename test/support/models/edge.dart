@@ -31,11 +31,11 @@ import 'package:fiber_json/fiber_json.dart';
 
 part '../../gen/json/support/models/edge.g.dart';
 
-class Entity {
+abstract class Entity {
   final String id;
-  final num weight;
+  abstract final num weight;
 
-  const Entity({required this.id, required this.weight});
+  Entity(this.id);
 }
 
 mixin Stamped {
@@ -49,7 +49,6 @@ mixin Stamped {
 final class Parcel extends Entity with Stamped {
   static int instances = 0;
   @override
-  // ignore: overridden_fields, the case under test.
   final int weight;
   final int json;
   final String value;
@@ -70,9 +69,9 @@ final class Parcel extends Entity with Stamped {
   int count = 3;
   String? comment = 'none';
 
-  Parcel(
-    this.json, {
-    required super.id,
+  Parcel({
+    required this.json,
+    required String id,
     required this.weight,
     this.value = 'v',
     this.a$b = 0,
@@ -83,7 +82,7 @@ final class Parcel extends Entity with Stamped {
     this.selected = false,
     this.note = 'default',
     this.age,
-  }) : super(weight: weight);
+  }) : super(id);
 
   factory Parcel.fromJson(Map<String, Object?> json) => _$ParcelFromJson(json);
 
@@ -104,18 +103,16 @@ final class Age {
   Map<String, Object?> toJson() => _$AgeToJson(this);
 }
 
-/// A model with positional parameters, one optional.
+/// A model with one optional positional parameter and its default.
 @Json()
-final class Pair {
-  final int left;
-  final int right;
-  final int? extra;
+final class Score {
+  final int points;
 
-  const Pair(this.left, [this.right = 0, this.extra]);
+  const Score([this.points = 1]);
 
-  factory Pair.fromJson(Map<String, Object?> json) => _$PairFromJson(json);
+  factory Score.fromJson(Map<String, Object?> json) => _$ScoreFromJson(json);
 
-  Map<String, Object?> toJson() => _$PairToJson(this);
+  Map<String, Object?> toJson() => _$ScoreToJson(this);
 }
 
 /// A model that leaves out its null keys, of any kind.

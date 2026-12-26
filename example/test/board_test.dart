@@ -85,7 +85,7 @@ void main() {
           id: '1',
           title: 'Write the release notes',
           dueAt: DateTime.utc(2026, 12, 10, 9),
-          tags: const <Tag>[Tag(name: 'docs')],
+          tags: const <Tag>[Tag('docs')],
           status: Status.inProgress,
         ),
       ],

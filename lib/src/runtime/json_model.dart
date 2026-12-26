@@ -42,7 +42,6 @@ import 'package:fiber_json/src/runtime/json_type.dart';
 /// ```
 final class JsonModel<T> extends JsonType<T> {
   final T Function(Map<String, Object?> json) _decode;
-
   final Map<String, Object?> Function(T value) _encode;
 
   /// The model that [decode] reads and [encode] writes.

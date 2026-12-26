@@ -63,7 +63,7 @@ final class KeyPress extends Event {
 final class UnknownEvent extends Event {
   final String kind;
 
-  const UnknownEvent({required this.kind});
+  const UnknownEvent(this.kind);
 }
 
 /// A union without fallback, with the default key and tags.

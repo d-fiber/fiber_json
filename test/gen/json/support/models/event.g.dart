@@ -46,9 +46,8 @@ const JsonType<String> _$unknownEventKind = JsonString();
 
 UnknownEvent _$UnknownEventFromJson(Object? json) => JsonModel.readObject(json: json, create: _$UnknownEventFromObject);
 
-UnknownEvent _$UnknownEventFromObject(Map<String, Object?> json) => UnknownEvent(
-  kind: _$unknownEventKind.read(json: json, key: 'kind'),
-);
+UnknownEvent _$UnknownEventFromObject(Map<String, Object?> json) =>
+    UnknownEvent(_$unknownEventKind.read(json: json, key: 'kind'));
 
 Map<String, Object?> _$UnknownEventToJson(UnknownEvent value) =>
     JsonModel.writeObject(value: value, entries: _$UnknownEventEntries);

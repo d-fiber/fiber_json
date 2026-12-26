@@ -6,8 +6,8 @@
 part of '../../../../support/models/tag.dart';
 
 const JsonType<String> _$tagName = JsonString();
-const JsonType<Cents?> _$tagPrice = JsonNullable<Cents>(CentsJson());
-const JsonType<List<Cents>> _$tagHistory = JsonList<Cents>(CentsJson());
+final JsonType<Cents?> _$tagPrice = JsonNullable<Cents>(CentsJson());
+final JsonType<List<Cents>> _$tagHistory = JsonList<Cents>(CentsJson());
 
 Tag _$TagFromJson(Object? json) => JsonModel.readObject(json: json, create: _$TagFromObject);
 

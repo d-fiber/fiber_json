@@ -104,7 +104,7 @@ void main() {
     return depth;
   }
 
-  Matcher tooDeep({required int segments}) => throwsA(
+  Matcher tooDeep(int segments) => throwsA(
     isA<JsonException>()
         .having((error) => error.code, 'code', JsonErrorCode.tooDeep)
         .having((error) => error.path, 'path', hasLength(segments))
@@ -128,7 +128,7 @@ void main() {
     final json = jsonDecode(_nested(256));
 
     // Assert
-    expect(() => Tree.fromJson(json), tooDeep(segments: 512));
+    expect(() => Tree.fromJson(json), tooDeep(512));
     expect(
       () => Tree.fromJson(json),
       throwsA(
@@ -142,7 +142,7 @@ void main() {
     final json = jsonDecode(_nested(100000));
 
     // Assert
-    expect(() => Tree.fromJson(json), tooDeep(segments: 512));
+    expect(() => Tree.fromJson(json), tooDeep(512));
   });
 
   test('Json.maxDepth raises the limit for a deeper model', () {
@@ -196,7 +196,7 @@ void main() {
     first.next = second;
 
     // Assert
-    expect(first.toJson, tooDeep(segments: 512));
+    expect(first.toJson, tooDeep(512));
     expect(
       first.toJson,
       throwsA(isA<JsonException>().having((error) => error.where, 'where', startsWith('next.next.next'))),

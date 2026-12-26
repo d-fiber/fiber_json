@@ -35,7 +35,7 @@ part '../gen/json/src/tag.g.dart';
 final class Tag {
   final String name;
 
-  const Tag({required this.name});
+  const Tag(this.name);
 
   factory Tag.fromJson(Object? json) => _$TagFromJson(json);
 

@@ -32,6 +32,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
+
 import 'package:test/test.dart';
 
 import '../support/json_fixture.dart';
@@ -55,13 +57,13 @@ void main() {
   setUpAll(() => fixture = JsonFixture.create());
   tearDownAll(() => fixture.dispose());
 
-  Future<JsonBuildOutcome> compiles(
-    String body, {
+  Future<JsonBuildOutcome> compiles({
+    required String body,
     String imports = '',
     String jsonImport = "import 'package:fiber_json/fiber_json.dart';",
   }) async {
     final outcome = await fixture.compile(
-      body,
+      body: body,
       imports: imports,
       jsonImport: jsonImport,
       files: <String, String>{'other.dart': _other, 'shared/shared.dart': _other},
@@ -149,7 +151,9 @@ final class Inner extends Base {
     for (final MapEntry(key: name, value: inner) in variants.entries) {
       test('with $name, in every shape of field, compiles', () async {
         // Act
-        final outcome = await compiles('''
+        final outcome = await compiles(
+          body:
+              '''
 $inner
 
 @Json()
@@ -171,7 +175,8 @@ final class Outer {
     this.grid = const [],
     this.groups,
   });
-}''');
+}''',
+        );
 
         // Assert
         expect(outcome.part, contains('JsonModel<'));
@@ -180,14 +185,17 @@ final class Outer {
 
     test('from a library imported with a prefix, names it with the prefix', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 @Json()
 final class Outer {
   final o.Other other;
   final Map<o.Kind, List<o.Other?>> byKind;
 
   const Outer(this.other, this.byKind);
-}''', imports: "import 'package:app/other.dart' as o;");
+}''',
+        imports: "import 'package:app/other.dart' as o;",
+      );
 
       // Assert
       expect(outcome.part, contains('o.Other.fromJson'));
@@ -197,7 +205,7 @@ final class Outer {
     test('from another package, imported with and without a prefix', () async {
       // Act
       final outcome = await compiles(
-        '''
+        body: '''
 @Json()
 final class Outer {
   final Other other;
@@ -216,7 +224,8 @@ final class Outer {
 
     test('with only a toJson, in a model with fromJson: false', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 final class Inner {
   const Inner();
   Map<String, Object?> toJson() => <String, Object?>{};
@@ -227,7 +236,8 @@ final class Outer {
   final List<Inner> inners;
 
   const Outer(this.inners);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains("UnsupportedError('Inner has no fromJson.')"));
@@ -235,7 +245,8 @@ final class Outer {
 
     test('with only a fromJson, in a model with toJson: false', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 final class Inner {
   const Inner();
   factory Inner.fromJson(Map<String, Object?> json) => const Inner();
@@ -246,7 +257,8 @@ final class Outer {
   final Inner inner;
 
   const Outer(this.inner);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains("UnsupportedError('Inner has no toJson.')"));
@@ -254,7 +266,8 @@ final class Outer {
 
     test('without fromJson, in a field that fromJson does not read', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 final class Inner {
   const Inner();
   Map<String, Object?> toJson() => <String, Object?>{};
@@ -266,7 +279,8 @@ final class Outer {
   final Inner inner = const Inner();
 
   Outer(this.id);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains("'inner': "));
@@ -276,7 +290,8 @@ final class Outer {
   group('the fields of a model', () {
     test('of its superclass, its mixins, declared again narrower', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 class Base {
   final num value;
   const Base(this.value);
@@ -292,7 +307,8 @@ final class Outer extends Base with Noted {
   final int value;
 
   Outer(this.value) : super(value);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains(r'JsonType<int> _$outerValue'));
@@ -301,7 +317,8 @@ final class Outer extends Base with Noted {
 
     test('named like the generated code or like keywords', () async {
       // Act
-      final outcome = await compiles(r'''
+      final outcome = await compiles(
+        body: r'''
 @Json()
 final class Outer {
   final int json;
@@ -323,7 +340,8 @@ final class Outer {
     required this.get,
     required this.late,
   });
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains(r"'a\$b'"));
@@ -331,7 +349,8 @@ final class Outer {
 
     test('with keys of quotes, dollars, control characters and emoji', () async {
       // Act
-      final outcome = await compiles(r'''
+      final outcome = await compiles(
+        body: r'''
 @Json()
 final class Outer {
   @JsonName('it\'s')
@@ -344,7 +363,8 @@ final class Outer {
   final int d;
 
   const Outer(this.a, this.b, this.c, this.d);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains(r"'line\nbreak\t\u{7}\\'"));
@@ -352,7 +372,8 @@ final class Outer {
 
     test('set after the constructor, with or without a value', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 class Base {
   final String id;
   const Base({required this.id});
@@ -366,7 +387,8 @@ final class Outer extends Base {
   late final int twice = count * 2;
 
   Outer({required super.id});
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains("if (json['count'] != null)"));
@@ -377,7 +399,8 @@ final class Outer extends Base {
 
     test('given by positional parameters, some optional, or an unnamed factory', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 @Json()
 final class Outer {
   final int a;
@@ -387,15 +410,25 @@ final class Outer {
   const Outer._(this.a, this.b, this.c);
 
   factory Outer(int a, [int b = 2, int? c]) => Outer._(a, b, c);
-}''');
+}''',
+      );
 
       // Assert
-      expect(outcome.part, contains('orElse: () => 2'));
+      final part = outcome.part!;
+      final reads = <String>[
+        r"_$outerA.read(json: json, key: 'a'),",
+        r"_$outerB.read(json: json, key: 'b', orElse: () => 2),",
+        r"_$outerC.read(json: json, key: 'c'),",
+      ];
+      final positions = reads.map(part.indexOf).toList();
+      expect(positions, everyElement(isNonNegative), reason: part);
+      expect(positions, orderedEquals(positions.toList()..sort()));
     });
 
     test('of types written through a typedef', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 typedef MaybeInt = int?;
 typedef Names = List<String>;
 
@@ -405,7 +438,8 @@ final class Outer {
   final Names names;
 
   const Outer(this.a, this.names);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains('JsonNullable<int>'));
@@ -413,7 +447,8 @@ final class Outer {
 
     test('of a record, through a JsonType', () async {
       // Act
-      final outcome = await compiles(r'''
+      final outcome = await compiles(
+        body: r'''
 final class RangeJson extends JsonType<(int, {int to})> {
   const RangeJson();
 
@@ -432,17 +467,53 @@ final class Outer {
   final List<(int, {int to})?> ranges;
 
   const Outer(this.range, this.ranges);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains('JsonType<(int, {int to})>'));
+    });
+
+    test('of an extension type, through a JsonType, held in a final', () async {
+      // Act
+      final outcome = await compiles(
+        body: '''
+extension type const Cents(int value) {}
+
+final class CentsJson extends JsonType<Cents> {
+  const CentsJson();
+
+  @override
+  Cents decode(Object? json) => Cents(const JsonInt().decode(json));
+
+  @override
+  Object? encode(Cents value) => value.value;
+}
+
+@Json()
+final class Outer {
+  @CentsJson()
+  final Cents price;
+  @CentsJson()
+  final Cents? discount;
+  @CentsJson()
+  final List<Cents> history;
+
+  const Outer({required this.price, this.discount, this.history = const []});
+}''',
+      );
+
+      // Assert
+      expect(outcome.part, contains(r'final JsonType<Cents?> _$outerDiscount = JsonNullable<Cents>(CentsJson());'));
+      expect(outcome.part, contains(r'final JsonType<List<Cents>> _$outerHistory = JsonList<Cents>(CentsJson());'));
     });
   });
 
   group('a library', () {
     test('importing fiber_json with a prefix, with only JsonTypes of its own', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 final class CentsJson extends j.JsonType<int> {
   const CentsJson();
 
@@ -459,7 +530,9 @@ final class Outer {
   final int a;
 
   const Outer(this.a);
-}''', jsonImport: "import 'package:fiber_json/fiber_json.dart' as j;");
+}''',
+        jsonImport: "import 'package:fiber_json/fiber_json.dart' as j;",
+      );
 
       // Assert
       expect(outcome.part, contains('const j.JsonType<int>'));
@@ -467,7 +540,8 @@ final class Outer {
 
     test('with two models whose constants would share a name', () async {
       // Act
-      final outcome = await compiles('''
+      final outcome = await compiles(
+        body: '''
 @Json()
 final class Task {
   final int dueAt;
@@ -480,7 +554,8 @@ final class TaskDue {
   final int at;
 
   const TaskDue(this.at);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains(r'_$taskDueAt$2'));
@@ -488,7 +563,8 @@ final class TaskDue {
 
     test('with models that hold themselves and each other', () async {
       // Act
-      final outcome = await compiles(r'''
+      final outcome = await compiles(
+        body: r'''
 @Json()
 final class Tree {
   final List<Tree> children;
@@ -510,7 +586,8 @@ final class Leaf {
   factory Leaf.fromJson(Map<String, Object?> json) => _$LeafFromJson(json);
 
   Map<String, Object?> toJson() => _$LeafToJson(this);
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, contains('JsonList<Tree>'));
@@ -530,8 +607,8 @@ final class Outer {
 }''';
 
       // Act
-      final first = await fixture.build(body);
-      final second = await fixture.build(body);
+      final first = await fixture.build(body: body);
+      final second = await fixture.build(body: body);
 
       // Assert
       expect(second.replaceAll(RegExp(r'model\d+'), 'model'), first.replaceAll(RegExp(r'model\d+'), 'model'));
@@ -540,13 +617,15 @@ final class Outer {
 
   test('a model without its fromJson and toJson written by hand still compiles', () async {
     // Act
-    final outcome = await compiles('''
+    final outcome = await compiles(
+      body: '''
 @Json()
 final class Outer {
   final int a;
 
   const Outer(this.a);
-}''');
+}''',
+    );
 
     // Assert
     expect(outcome.part, contains(r'Outer _$OuterFromJson'));
@@ -554,7 +633,8 @@ final class Outer {
 
   test('a private model in lib/src/orders/ compiles with its part', () async {
     // Act
-    final outcome = await fixture.compile(r'''
+    final outcome = await fixture.compile(
+      body: r'''
 final class _Hidden {
   const _Hidden();
 
@@ -577,7 +657,9 @@ final class _Task {
   Map<String, Object?> toJson() => _$_TaskToJson(this);
 }
 
-Object? write(Object? json) => _Task.fromJson(json).toJson();''', name: 'src/orders/task');
+Object? write(Object? json) => _Task.fromJson(json).toJson();''',
+      name: 'src/orders/task',
+    );
 
     // Assert
     expect(outcome.refusal, isNull);
@@ -588,7 +670,7 @@ Object? write(Object? json) => _Task.fromJson(json).toJson();''', name: 'src/ord
   test('a model declared in a part of the library goes in its .g.dart', () async {
     // Act
     final outcome = await fixture.compile(
-      "part 'part_model.dart';",
+      body: "part 'part_model.dart';",
       files: <String, String>{
         'part_model.dart': '''
 part of 'model_in_part.dart';
@@ -614,7 +696,9 @@ final class InPart {
     for (final prefix in <String>['json', 'tag', 'value']) {
       test('compiles when fiber_json is imported as $prefix', () async {
         // Act
-        final outcome = await compiles('''
+        final outcome = await compiles(
+          body:
+              '''
 @$prefix.JsonUnion(key: 'kind', rename: $prefix.JsonRename.snake)
 sealed class Shape {
   const Shape();
@@ -636,7 +720,9 @@ final class Drawing {
   final List<Shape> shapes;
 
   const Drawing(this.shapes);
-}''', jsonImport: "import 'package:fiber_json/fiber_json.dart' as $prefix;");
+}''',
+          jsonImport: "import 'package:fiber_json/fiber_json.dart' as $prefix;",
+        );
 
         // Assert
         expect(outcome.part, contains("'big_circle' =>"));
@@ -645,7 +731,8 @@ final class Drawing {
 
     test('compiles with a fallback that keeps its tag', () async {
       // Act
-      final outcome = await compiles(r'''
+      final outcome = await compiles(
+        body: r'''
 @JsonUnion(fallback: Other)
 sealed class Shape {
   const Shape();
@@ -666,7 +753,8 @@ final class Other extends Shape {
   final String type;
 
   const Other({required this.type, this.extra = 0});
-}''');
+}''',
+      );
 
       // Assert
       expect(outcome.part, matches(RegExp(r"_\$OtherEntries\(Other value\) => <String, Object\?>\{\s+'type'")));
@@ -734,7 +822,7 @@ final class Retry {
     for (final MapEntry(key: name, value: body) in variants.entries) {
       test('compiles $name', () async {
         // Act
-        final outcome = await compiles(body);
+        final outcome = await compiles(body: body);
 
         // Assert
         expect(outcome.part, isNot(contains('orElse: () => fallback')));
@@ -743,10 +831,47 @@ final class Retry {
 
     test('qualifies the static constant with the name of the model', () async {
       // Act
-      final outcome = await compiles(variants.values.first);
+      final outcome = await compiles(body: variants.values.first);
 
       // Assert
       expect(outcome.part, contains('orElse: () => Retry.fallback'));
+    });
+  });
+
+  group('a key with a rune that a text cannot show', () {
+    test('a key with a right-to-left override writes a part without warnings', () async {
+      // Arrange
+      const body = r'''
+@Json()
+final class Account {
+  @JsonName('role\u202E')
+  final String role;
+
+  const Account({required this.role});
+}
+''';
+
+      // Assert
+      await compiles(body: body);
+    });
+
+    test('a key with a lone surrogate survives the UTF-8 file of the part', () async {
+      // Arrange
+      const body = r'''
+@Json()
+final class Account {
+  @JsonName('id\uD800')
+  final String id;
+
+  const Account({required this.id});
+}
+''';
+
+      // Act
+      final part = await fixture.build(body: body);
+
+      // Assert
+      expect(utf8.decode(utf8.encode(part)), part);
     });
   });
 }

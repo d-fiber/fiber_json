@@ -35,7 +35,6 @@ part '../gen/json/src/board.g.dart';
 @Json()
 final class Board {
   final String name;
-
   final List<Task> tasks;
 
   const Board({required this.name, this.tasks = const <Task>[]});

@@ -51,9 +51,7 @@ const int jsonPageWidth = 120;
 /// Null when [path] is neither in `lib/` nor in `test/`.
 String? jsonPartPath(String path) {
   final parts = p.posix.split(path);
-  if (parts.length < 2 || !(parts.first == 'lib' || parts.first == 'test')) {
-    return null;
-  }
+  if (parts.length < 2 || !(parts.first == 'lib' || parts.first == 'test')) return null;
   return p.posix.joinAll(<String>[
     parts.first,
     ...p.posix.split(jsonPartsFolder),

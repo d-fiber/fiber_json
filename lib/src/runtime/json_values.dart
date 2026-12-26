@@ -128,6 +128,9 @@ final class JsonBool extends JsonType<bool> {
 /// rather than moved to the next month or day, and so is an offset past
 /// 23 hours or 59 minutes, such as `+24:00` or `+05:60`.
 final class JsonDateTime extends JsonType<DateTime> {
+  static final _offset = RegExp(r'[T ]\d\d(?::?\d\d(?::?\d\d(?:[.,]\d+)?)?)? ?[+-](\d\d)(?::?(\d\d))?$');
+  static final _fields = RegExp(r'^\s*([+-]?\d{4,6})-?(\d\d)-?(\d\d)(?:[T ](\d\d)(?::?(\d\d)(?::?(\d\d))?)?)?');
+
   /// The type of a date and a time.
   const JsonDateTime();
 
@@ -157,13 +160,10 @@ final class JsonDateTime extends JsonType<DateTime> {
     return int.parse(match.group(1)!) <= 23 && (minutes == null || int.parse(minutes) <= 59);
   }
 
-  static final _offset = RegExp(r'[T ]\d\d(?::?\d\d(?::?\d\d(?:[.,]\d+)?)?)? ?[+-](\d\d)(?::?(\d\d))?$');
-
   static bool _exists(String text) {
-    if (text.length < 10 || _at(text, 4) != 0x2D || _at(text, 7) != 0x2D) {
+    if (text.length < 10 || _at(text: text, index: 4) != 0x2D || _at(text: text, index: 7) != 0x2D)
       return _otherExists(text);
-    }
-    final isTimeWritten = text.length >= 19 && _at(text, 13) == 0x3A && _at(text, 16) == 0x3A;
+    final isTimeWritten = text.length >= 19 && _at(text: text, index: 13) == 0x3A && _at(text: text, index: 16) == 0x3A;
     if (text.length > 10 && !isTimeWritten) return _otherExists(text);
     return _fieldsExist(
       year: _number(text: text, start: 0, end: 4),
@@ -206,7 +206,7 @@ final class JsonDateTime extends JsonType<DateTime> {
     return _fieldsExist(year: at(1).abs(), month: at(2), day: at(3), hour: at(4), minute: at(5), second: at(6));
   }
 
-  static int _at(String text, int index) => text.codeUnitAt(index);
+  static int _at({required String text, required int index}) => text.codeUnitAt(index);
 
   static int _number({required String text, required int start, required int end}) {
     var number = 0;
@@ -217,8 +217,6 @@ final class JsonDateTime extends JsonType<DateTime> {
     }
     return number;
   }
-
-  static final _fields = RegExp(r'^\s*([+-]?\d{4,6})-?(\d\d)-?(\d\d)(?:[T ](\d\d)(?::?(\d\d)(?::?(\d\d))?)?)?');
 
   @override
   Object? encode(DateTime value) => value.toIso8601String();
@@ -435,12 +433,27 @@ final class JsonAny extends JsonType<Object?> {
           unsupported = inner;
         }
         final cause = unsupported.cause;
-        if (cause != null && cause is! NoSuchMethodError) Error.throwWithStackTrace(cause, stack);
+        if (cause != null && (cause is! NoSuchMethodError || _hasToJson(unsupported.unsupportedObject))) {
+          Error.throwWithStackTrace(cause, stack);
+        }
         throw JsonException.unsupported(expected: 'a value of JSON', found: unsupported.unsupportedObject);
       }
       return encode(jsonDecode(text));
     } finally {
       jsonDepth = depth;
+    }
+  }
+
+  /// Whether [value] has a `toJson`, read without calling it: a
+  /// `NoSuchMethodError` thrown from inside a `toJson` is a fault of that
+  /// `toJson`, not the lack of one.
+  static bool _hasToJson(Object? value) {
+    try {
+      final Object? member = (value as dynamic).toJson;
+      return member != null;
+    } on Object catch (error) {
+      if (error is NoSuchMethodError) return false;
+      rethrow;
     }
   }
 }

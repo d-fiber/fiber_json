@@ -127,6 +127,4 @@ final JsonType<hw.Command> _$requestCommand = JsonModel<hw.Command>(
 
 Request _$RequestFromJson(Object? json) => JsonModel.readObject(json: json, create: _$RequestFromObject);
 
-Request _$RequestFromObject(Map<String, Object?> json) => Request(
-  command: _$requestCommand.read(json: json, key: 'command'),
-);
+Request _$RequestFromObject(Map<String, Object?> json) => Request(_$requestCommand.read(json: json, key: 'command'));

@@ -90,9 +90,7 @@ abstract base class JsonType<T> {
   T read({required Map<String, Object?> json, required String key, T Function()? orElse}) {
     final value = json[key];
     final isMissing = value == null && !json.containsKey(key);
-    if (orElse != null && (isMissing || (value == null && !isNullAccepted))) {
-      return orElse();
-    }
+    if (orElse != null && (isMissing || (value == null && !isNullAccepted))) return orElse();
     if (isMissing && !isNullAccepted) {
       throw JsonException(code: JsonErrorCode.missingKey, message: 'the key "$key" is missing').atKey(key);
     }

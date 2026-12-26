@@ -93,8 +93,8 @@ final class JsonFixture {
 
   /// The `.g.dart` the builder writes for [body], below the import of
   /// `fiber_json` and the part, or the message of its refusal.
-  Future<String> build(String body, {bool isPartWritten = true}) async {
-    final outcome = await compile(body, isPartWritten: isPartWritten, isWritingPart: false);
+  Future<String> build({required String body, bool isPartWritten = true}) async {
+    final outcome = await compile(body: body, isPartWritten: isPartWritten, isWritingPart: false);
     return outcome.part ?? outcome.refusal ?? 'no part';
   }
 
@@ -105,8 +105,8 @@ final class JsonFixture {
   /// another package, `package:shared/<name>`. [imports] are written below
   /// the one of `fiber_json`, which is [jsonImport]. The library is named
   /// [name], or a new name.
-  Future<JsonBuildOutcome> compile(
-    String body, {
+  Future<JsonBuildOutcome> compile({
+    required String body,
     String? name,
     bool isPartWritten = true,
     bool isWritingPart = true,
@@ -133,18 +133,14 @@ final class JsonFixture {
     );
     await _context.applyPendingFileChanges();
     final result = await _context.currentSession.getResolvedLibrary(path);
-    if (result is! ResolvedLibraryResult) {
-      return JsonBuildOutcome(part: null, refusal: '$result', problems: const []);
-    }
+    if (result is! ResolvedLibraryResult) return JsonBuildOutcome(part: null, refusal: '$result', problems: const []);
     final String? part;
     try {
       part = jsonPartOf(library: result.element, path: relativePath);
     } on InvalidGenerationSourceError catch (error) {
       return JsonBuildOutcome(part: null, refusal: error.message, problems: const []);
     }
-    if (!isWritingPart) {
-      return JsonBuildOutcome(part: part, refusal: null, problems: const []);
-    }
+    if (!isWritingPart) return JsonBuildOutcome(part: part, refusal: null, problems: const []);
     final partPath = p.joinAll(<String>[root, ...p.posix.split(relativePartPath)]);
     if (part != null) {
       _write(path: partPath, source: part);

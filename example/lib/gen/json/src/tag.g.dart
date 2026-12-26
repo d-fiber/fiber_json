@@ -9,9 +9,7 @@ const JsonType<String> _$tagName = JsonString();
 
 Tag _$TagFromJson(Object? json) => JsonModel.readObject(json: json, create: _$TagFromObject);
 
-Tag _$TagFromObject(Map<String, Object?> json) => Tag(
-  name: _$tagName.read(json: json, key: 'name'),
-);
+Tag _$TagFromObject(Map<String, Object?> json) => Tag(_$tagName.read(json: json, key: 'name'));
 
 Map<String, Object?> _$TagToJson(Tag value) => JsonModel.writeObject(value: value, entries: _$TagEntries);
 

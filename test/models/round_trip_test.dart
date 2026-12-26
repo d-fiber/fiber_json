@@ -42,8 +42,10 @@ import '../support/models/tree.dart';
 
 /// The model written by [toJson], sent through `jsonEncode` and `jsonDecode`
 /// as a server would, then read by [fromJson].
-T _again<T>(Map<String, Object?> Function() toJson, {required T Function(Map<String, Object?> json) fromJson}) =>
-    fromJson(jsonDecode(jsonEncode(toJson())) as Map<String, Object?>);
+T _again<T>({
+  required Map<String, Object?> Function() toJson,
+  required T Function(Map<String, Object?> json) fromJson,
+}) => fromJson(jsonDecode(jsonEncode(toJson())) as Map<String, Object?>);
 
 void main() {
   group('fromJson(toJson(x)) gives x back, field by field', () {
@@ -70,7 +72,7 @@ void main() {
       )..note = '';
 
       // Act
-      final again = _again(task.toJson, fromJson: Task.fromJson);
+      final again = _again(toJson: task.toJson, fromJson: Task.fromJson);
 
       // Assert
       expect(again.id, task.id);
@@ -100,7 +102,7 @@ void main() {
       const circle = Circle('c', 0.1, fillColor: 'red');
 
       // Act
-      final again = _again(circle.toJson, fromJson: Circle.fromJson);
+      final again = _again(toJson: circle.toJson, fromJson: Circle.fromJson);
 
       // Assert
       expect(again.id, circle.id);
@@ -114,7 +116,7 @@ void main() {
         total: const Money(cents: 1, currency: 'EUR'),
         tip: const Money(cents: 2, currency: 'EUR'),
         maybeLines: const <Money?>[null],
-        points: <Point>{const Point(0, 0)},
+        points: <Point>{const Point(x: 0, y: 0)},
         byUnit: const <Unit, Money>{Unit.kilogram: Money(cents: 3, currency: 'EUR')},
         grid: const <List<Money>>[<Money>[]],
         groups: const <String, List<Money?>>{
@@ -127,7 +129,7 @@ void main() {
       );
 
       // Act
-      final again = _again(order.toJson, fromJson: Order.fromJson);
+      final again = _again(toJson: order.toJson, fromJson: Order.fromJson);
 
       // Assert
       expect(again.total, order.total);
@@ -149,14 +151,14 @@ void main() {
 
     test('Parcel', () {
       // Arrange
-      final parcel = Parcel(1, id: 'p', weight: 2, note: null, age: const Age(0), unicode: '\u0000')
+      final parcel = Parcel(json: 1, id: 'p', weight: 2, note: null, age: const Age(0), unicode: '\u0000')
         ..code = 'c'
         ..count = 0
         ..comment = null
         ..stampedAt = DateTime.utc(10000);
 
       // Act
-      final again = _again(parcel.toJson, fromJson: Parcel.fromJson);
+      final again = _again(toJson: parcel.toJson, fromJson: Parcel.fromJson);
 
       // Assert
       expect(again.id, parcel.id);
@@ -174,9 +176,8 @@ void main() {
       expect(again.stampedAt, parcel.stampedAt);
     });
 
-    test('Pair, Sparse and Tree', () {
+    test('Sparse and Tree', () {
       // Arrange
-      const pair = Pair(1, 2, 3);
       const sparse = Sparse(loose: 1.5, values: <int?>[null], child: Sparse(), pages: <int, String>{1: ''});
       const tree = Tree(
         name: 'r',
@@ -184,12 +185,10 @@ void main() {
       );
 
       // Act
-      final pairAgain = _again(pair.toJson, fromJson: Pair.fromJson);
-      final sparseAgain = _again(sparse.toJson, fromJson: Sparse.fromJson);
-      final treeAgain = _again(tree.toJson, fromJson: Tree.fromJson);
+      final sparseAgain = _again(toJson: sparse.toJson, fromJson: Sparse.fromJson);
+      final treeAgain = _again(toJson: tree.toJson, fromJson: Tree.fromJson);
 
       // Assert
-      expect(<int?>[pairAgain.left, pairAgain.right, pairAgain.extra], <int?>[1, 2, 3]);
       expect(sparseAgain.loose, 1.5);
       expect(sparseAgain.other, isNull);
       expect(sparseAgain.values, <int?>[null]);

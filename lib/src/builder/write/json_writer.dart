@@ -227,7 +227,7 @@ String _union({required JsonUnionSpec union, required _TypeNames names}) {
     else
       '_ => _\$${fallback}FromObject($json),',
   ];
-  final writes = <String>[for (final each in union.cases) 'final ${each.name} model => _\$${each.name}ToJson(model),'];
+  final writes = union.cases.map((each) => 'final ${each.name} model => _\$${each.name}ToJson(model),').toList();
   final tag = _TypeNames.tagOf(union);
   return 'const ${prefix}JsonType<String> $tag = ${prefix}JsonString();\n'
       '${_readObject(prefix: prefix, name: name)}'

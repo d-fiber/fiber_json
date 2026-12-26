@@ -36,13 +36,9 @@ part '../gen/json/src/task.g.dart';
 @Json(rename: JsonRename.snake)
 final class Task {
   final String id;
-
   final String title;
-
   final DateTime? dueAt;
-
   final List<Tag> tags;
-
   final Status status;
 
   const Task({required this.id, required this.title, this.dueAt, this.tags = const <Tag>[], this.status = Status.todo});

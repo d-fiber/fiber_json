@@ -212,15 +212,25 @@ void main() {
     });
   });
 
-  group('Pair', () {
-    test('reads positional parameters, the optional ones too', () {
+  group('Score, with an optional positional parameter', () {
+    test('reads its positional parameter, or its default when the key is missing', () {
       // Act
-      final short = Pair.fromJson(<String, Object?>{'left': 1});
-      final long = Pair.fromJson(<String, Object?>{'left': 1, 'right': 2, 'extra': 3});
+      final given = Score.fromJson(<String, Object?>{'points': 3});
+      final missing = Score.fromJson(<String, Object?>{});
 
       // Assert
-      expect(<int?>[short.left, short.right, short.extra], <int?>[1, 0, null]);
-      expect(<int?>[long.left, long.right, long.extra], <int?>[1, 2, 3]);
+      expect(<int>[given.points, missing.points], <int>[3, 1]);
+    });
+
+    test('comes back from its JSON as it was written', () {
+      // Arrange
+      const score = Score(7);
+
+      // Act
+      final again = Score.fromJson(jsonDecode(jsonEncode(score.toJson())) as Map<String, Object?>);
+
+      // Assert
+      expect(again.points, 7);
     });
   });
 
