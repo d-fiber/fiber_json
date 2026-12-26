@@ -212,6 +212,28 @@ void main() {
     });
   });
 
+  group('Score, with an optional positional parameter', () {
+    test('reads its positional parameter, or its default when the key is missing', () {
+      // Act
+      final given = Score.fromJson(<String, Object?>{'points': 3});
+      final missing = Score.fromJson(<String, Object?>{});
+
+      // Assert
+      expect(<int>[given.points, missing.points], <int>[3, 1]);
+    });
+
+    test('comes back from its JSON as it was written', () {
+      // Arrange
+      const score = Score(7);
+
+      // Act
+      final again = Score.fromJson(jsonDecode(jsonEncode(score.toJson())) as Map<String, Object?>);
+
+      // Assert
+      expect(again.points, 7);
+    });
+  });
+
   group('Sparse, with isNullIncluded: false', () {
     test('leaves out a null dynamic field too', () {
       // Act

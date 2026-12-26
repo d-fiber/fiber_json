@@ -103,6 +103,18 @@ final class Age {
   Map<String, Object?> toJson() => _$AgeToJson(this);
 }
 
+/// A model with one optional positional parameter and its default.
+@Json()
+final class Score {
+  final int points;
+
+  const Score([this.points = 1]);
+
+  factory Score.fromJson(Map<String, Object?> json) => _$ScoreFromJson(json);
+
+  Map<String, Object?> toJson() => _$ScoreToJson(this);
+}
+
 /// A model that leaves out its null keys, of any kind.
 @Json(isNullIncluded: false)
 final class Sparse {

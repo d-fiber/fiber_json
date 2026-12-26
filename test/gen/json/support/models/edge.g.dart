@@ -84,6 +84,17 @@ Map<String, Object?> _$AgeToJson(Age value) => JsonModel.writeObject(value: valu
 
 Map<String, Object?> _$AgeEntries(Age value) => <String, Object?>{'years': _$ageYears.encode(value.years)};
 
+const JsonType<int> _$scorePoints = JsonInt();
+
+Score _$ScoreFromJson(Object? json) => JsonModel.readObject(json: json, create: _$ScoreFromObject);
+
+Score _$ScoreFromObject(Map<String, Object?> json) =>
+    Score(_$scorePoints.read(json: json, key: 'points', orElse: () => 1));
+
+Map<String, Object?> _$ScoreToJson(Score value) => JsonModel.writeObject(value: value, entries: _$ScoreEntries);
+
+Map<String, Object?> _$ScoreEntries(Score value) => <String, Object?>{'points': _$scorePoints.encode(value.points)};
+
 const JsonType<Object?> _$sparseLoose = JsonAny();
 const JsonType<Object?> _$sparseOther = JsonAny();
 const JsonType<List<int?>?> _$sparseValues = JsonNullable<List<int?>>(JsonList<int?>(JsonNullable<int>(JsonInt())));
