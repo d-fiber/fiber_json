@@ -473,6 +473,40 @@ final class Outer {
       // Assert
       expect(outcome.part, contains('JsonType<(int, {int to})>'));
     });
+
+    test('of an extension type, through a JsonType, held in a final', () async {
+      // Act
+      final outcome = await compiles(
+        body: '''
+extension type const Cents(int value) {}
+
+final class CentsJson extends JsonType<Cents> {
+  const CentsJson();
+
+  @override
+  Cents decode(Object? json) => Cents(const JsonInt().decode(json));
+
+  @override
+  Object? encode(Cents value) => value.value;
+}
+
+@Json()
+final class Outer {
+  @CentsJson()
+  final Cents price;
+  @CentsJson()
+  final Cents? discount;
+  @CentsJson()
+  final List<Cents> history;
+
+  const Outer({required this.price, this.discount, this.history = const []});
+}''',
+      );
+
+      // Assert
+      expect(outcome.part, contains(r'final JsonType<Cents?> _$outerDiscount = JsonNullable<Cents>(CentsJson());'));
+      expect(outcome.part, contains(r'final JsonType<List<Cents>> _$outerHistory = JsonList<Cents>(CentsJson());'));
+    });
   });
 
   group('a library', () {

@@ -141,7 +141,7 @@ final class JsonTypeReader {
     final JsonTypeCode inner;
     if (converter != null) {
       _used.add(converter);
-      inner = JsonTypeCode(dartType: _code(nonNullable), code: converter.code, isConst: true);
+      inner = JsonTypeCode(dartType: _code(nonNullable), code: converter.code, isConst: _isConstable(nonNullable));
     } else {
       inner = _nonNullable(nonNullable);
     }
@@ -186,6 +186,13 @@ final class JsonTypeReader {
   }
 
   String _code(DartType type) => names.typeCode(type);
+
+  /// Whether the converter of [type] goes in a `const`: not when [type] is an
+  /// extension type, as `Cents` in `JsonNullable<Cents>(CentsJson())`, which
+  /// the analyzer of Dart 3.14 refuses in a constant although it compiles
+  /// (https://github.com/d-fiber/fiber_json/issues/34). Such a converter is
+  /// written in a `final`, built once for the part.
+  static bool _isConstable(DartType type) => type is! InterfaceType || type.element is! ExtensionTypeElement;
 
   static String _display(DartType type) => type.getDisplayString();
 
@@ -263,7 +270,7 @@ final class JsonTypeReader {
     final converter = _converterOf(type);
     if (converter != null) {
       _used.add(converter);
-      return JsonTypeCode(dartType: _code(type), code: converter.code, isConst: true);
+      return JsonTypeCode(dartType: _code(type), code: converter.code, isConst: _isConstable(type));
     }
     if (type.isDartCoreString) return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonString()', isConst: true);
     if (type.isDartCoreInt) return JsonTypeCode(dartType: _code(type), code: '${prefix}JsonIntKey()', isConst: true);

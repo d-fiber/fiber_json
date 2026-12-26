@@ -4,7 +4,6 @@ formatter:
 analyzer:
   exclude:
     - build/**
-    - test/gen/json/support/models/tag.g.dart
   language:
     strict-casts: true
     strict-inference: true

@@ -6,6 +6,7 @@
 
 ### Fixes
 
+* A field whose converter writes an extension type, as `@CentsJson() final Cents? price`, gets its `JsonType` in a `final` of the part instead of a `const`: the analyzer of Dart 3.14 refuses such a constant with `const_eval_throws_exception` although it compiles, so a package that analyzes its generated parts no longer sees the error. The `const` comes back once the SDK is fixed ([#34](https://github.com/d-fiber/fiber_json/issues/34)).
 * A text cut short in the message of a `JsonException` no longer splits a surrogate pair, which became a broken character in UTF-8 logs.
 * The message of a `JsonException` writes escaped the control characters of a key in its path and of a text it shows, so a JSON value can no longer write a line break or an escape of the terminal in a log.
 * A `NoSuchMethodError` thrown from inside the `toJson` of a value of an `Object?` field is thrown again with its stack, instead of being reported as a value without `toJson`.
